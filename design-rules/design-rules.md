@@ -1,6 +1,8 @@
 # Apex — Design Rules
 
-Follow these rules in every UI change to Apex. If a rule conflicts with a direct request from Asher, ask before breaking it.
+Rules shared by Apex, Great Sage and Forbidden Library live in the asher-app-design skill; this file wins where it's more specific.
+
+Follow these rules in every UI change to Apex. These rules are a guide. If one makes something worse in a specific case, break it and tell me in one line which rule you bent and why. If the same rule gets bent twice, suggest changing it. My direct requests always win.
 
 **Before building anything here, check the existing code first.** Some of these rules may already be in place. Only add what's missing, and don't rebuild or duplicate what already works.
 
