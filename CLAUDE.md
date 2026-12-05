@@ -14,7 +14,8 @@ Friends use it live from GitHub Pages, so their data and their trust come first.
 ## Layout
 - `index.html` — CSS, core screens (home, train, history, ranks, body), storage, sync, sheets, gestures, settings, boot. Version lives here as `VERSION='x'`.
 - Add-on scripts, loaded **in this order** by the `[...].forEach(n=>document.write(...))` line near the end of `index.html`:
-  `train, home, nutrition, afcd, foodsearch, meals, coach, summary, studies, board, progress, extras, more, welcome, polish, workout, health, settings, report, groups, android, perf`.
+  `charts, ranks, train, home, nutrition, afcd, foodsearch, meals, coach, summary, studies, board, progress, extras, more, welcome, polish, workout, health, settings, report, secure, groups, android, perf`.
+  `charts.js` (one chart style) and `ranks.js` (the Ranks screen) come first because the core and later files call them.
   Add-ons extend the core by **reassigning core functions** (e.g. `const old=render; render=function(){...}`) and adding to `ITEMS`. Order matters: a later file wraps an earlier one. `perf.js` is last because it wraps functions by name to time them. If you replace a wrapped function, check every file that wraps it (`grep -n "name=" *.js`).
 - `config.js` — public Firebase web config (safe to publish; access is controlled by the Firestore rules in `README.md`).
 - `sw.js` — service worker: offline shell, cache name `apex-shell-vNN`. Only registered on https.
@@ -46,7 +47,13 @@ Friends use it live from GitHub Pages, so their data and their trust come first.
 cd tests && npm install && npx playwright install webkit   # first time
 cd tests && npm test
 ```
-Covers boot, every screen and Settings tab, main sheets, logging a workout, adding food, sync basics (fake Firebase) and the service worker (offline launch). Add a test with every new feature or flow.
+Firestore rules (S6), against the local emulator only (project `demo-apex`), needs Java:
+```bash
+cd tests/rules && npm install && npm test
+```
+They read the rules from `README.md`, so change the rules there and run these before Asher pastes them into the console.
+
+The Playwright suite covers boot, every screen and Settings tab, main sheets, logging a workout, adding food, sync basics (fake Firebase) and the service worker (offline launch). Add a test with every new feature or flow.
 
 ## iPhone Simulator (every UI change)
 - Serve the repo: `python3 -m http.server 8000` from the repo root, open `http://localhost:8000/` in Simulator Safari.

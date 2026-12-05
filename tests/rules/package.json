@@ -1,0 +1,13 @@
+{
+  "name": "apex-rules-tests",
+  "private": true,
+  "description": "Tests for the Firestore rules in README.md, run against the local Firestore emulator only (project demo-apex, which can never reach a real project). Needs Java.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-apex \"node --test rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

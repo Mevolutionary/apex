@@ -13,8 +13,8 @@
 .hl-v small{font-size:15px;font-weight:700;color:var(--ink-2)}
 .hl-s{font-size:13px;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums}
 .hl-chev{width:14px;height:14px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.hl-go{display:flex;gap:10px;margin-top:14px}
-.hl-go .btn{flex:1;padding:0 12px}
+.hl-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.hl-go .btn{flex:1 1 auto;padding:0 14px;white-space:nowrap}/* with big text the two buttons stack rather than break mid-label */
 `;document.head.appendChild(st)})();
 
 const hlChev='<svg class="hl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';

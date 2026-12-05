@@ -355,7 +355,7 @@ const TIERS=[['Iron','#9aa3ad'],['Bronze','#d1915f'],['Silver','#d5dbe3'],['Gold
 /* estimated 1RM as a multiple of bodyweight needed to reach Bronze … Titan (male) */
 const STD={bench:[.5,.75,1,1.25,1.5,1.9],squat:[.75,1,1.35,1.75,2.1,2.6],dead:[1,1.25,1.6,2,2.5,3],ohp:[.35,.5,.65,.8,1,1.25],row:[.5,.7,.9,1.1,1.35,1.6],pullup:[1,1.1,1.25,1.45,1.7,2]};
 const FEM={bench:.6,squat:.75,dead:.75,ohp:.62,row:.65};
-const LB=2.20462, DAY=864e5, VERSION='0.86';
+const LB=2.20462, DAY=864e5, VERSION='0.87';
 
 let S={settings:{unit:'kg',sex:'male',rest:120},custom:[],routines:[],weights:[],workouts:[],active:null,food:{},foods:[]};
 let tab='home', expanded=null, pickFilter='All', pickQuery='', confirmCb=null, rest=null, DEMO=null;
@@ -593,7 +593,8 @@ function dotsFactor(bw){const c=DOTS[S.settings.sex==='female'?'female':'male'],
 function rankFor(id){const bw=bwNow(),b=bestOf(V().workouts,id);if(!bw||!b)return null;const k=dotsFactor(bw),ratio=b.sc/bw*k,t=thresholds(id);let tier=0;while(tier<t.length&&ratio>=t[tier])tier++;
   const lo=tier?t[tier-1]:0,hi=t[tier];const prog=hi?Math.min(1,Math.max(0,(ratio-lo)/(hi-lo))):1;return{id,tier,prog,ratio,plain:b.sc/bw,kg:b.sc,nextKg:hi?hi*bw/k:null}}
 function overall(){const rs=Object.keys(STD).map(rankFor).filter(Boolean);if(!rs.length)return null;const avg=rs.reduce((a,r)=>a+r.tier+(r.tier<6?r.prog:0),0)/rs.length;return{tier:Math.min(6,Math.floor(avg)),prog:avg%1,count:rs.length}}
-function emblem(tier,size){const c=TIERS[tier][1],id='g'+tier+size;return `<svg class="emblem" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".45"/></linearGradient></defs><path d="M30 3 53 16v28L30 57 7 44V16z" fill="url(#${id})" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><path d="M30 12 45 20.5v19L30 48 15 39.5v-19z" fill="rgba(8,10,22,.55)"/><text x="30" y="36" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="900" font-size="17" fill="${c}">${TIERS[tier][0][0]}</text></svg>`}
+/* rank badge: a round coin, a ring in the tier colour (lit from the top left) around a dark centre with the tier's letter */
+function emblem(tier,size){const c=TIERS[tier][1],id='g'+tier+size;return `<svg class="emblem" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></linearGradient></defs><circle cx="30" cy="30" r="28" fill="url(#${id})"/><circle cx="30" cy="30" r="27.4" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><circle cx="30" cy="30" r="20" fill="rgba(8,10,22,.62)"/><text x="30" y="36.4" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="900" font-size="18" fill="${c}">${TIERS[tier][0][0]}</text></svg>`}
 
 /* ================= screens ================= */
 const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',train:'<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ranks:'<path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z"/>',body:'<path d="M4 18l5-6 4 3 7-9"/>',
@@ -790,8 +791,12 @@ function openSheet(html,kind){runCleanup();if(pushMode){pushMode=false;const sc0
   if(!same){if(wasOpen)contentIntro(sh);else sheetIntro()}}
 function closeSheet(){runCleanup();const sc=$('#scrim');confirmCb=null;clearStack();if(!sc.classList.contains('on')||sc.classList.contains('closing'))return;sheetStop();sc.classList.add('closing');clearTimeout(SH.timer);SH.timer=setTimeout(()=>{sc.classList.remove('on','closing');SH.full=false;const s2=$('#sheet');s2.dataset.h='';s2.style.animation='';s2.style.opacity=''},210)}
 function confirmSheet(title,msg,label,cb){confirmCb=cb;openSheet(`<h2>${title}</h2><p>${msg}</p><div class="row"><button class="btn" style="flex:1" data-a="close">Keep</button><button class="btn danger" style="flex:1" data-a="confirm">${label}</button></div>`)}
-const uiGet=()=>{try{return Object.assign({text:'100',calm:false,lite:false,hc:false,hap:true},JSON.parse(localStorage.getItem('apex.ui')||'{}'))}catch(e){return{text:'100',calm:false,lite:false,hc:false,hap:true}}};
-function uiApply(){const u=uiGet(),c=document.documentElement.classList;c.toggle('calm',!!u.calm);c.toggle('lite',!!u.lite);c.toggle('hc',!!u.hc);c.toggle('nohap',u.hap===false);document.documentElement.style.setProperty('--tsa',(['100','112','125'].includes(String(u.text))?u.text:'100')+'%')}
+const uiGet=()=>{try{return Object.assign({text:'auto',calm:false,lite:false,hc:false,hap:true},JSON.parse(localStorage.getItem('apex.ui')||'{}'))}catch(e){return{text:'auto',calm:false,lite:false,hc:false,hap:true}}};
+/* S6 text size "Auto": follow the iPhone's Settings › Display › Text Size. Safari sizes the -apple-system-body font from it
+   (17 px at the default); Apex scales its text by the same amount, from 100% up to 140%. Other browsers stay at 100%. */
+function tsAuto(){try{if(!(window.CSS&&CSS.supports('font','-apple-system-body')))return 100;const p=document.createElement('span');p.style.cssText='font:-apple-system-body;position:absolute;visibility:hidden';p.textContent='A';document.documentElement.appendChild(p);const px=parseFloat(getComputedStyle(p).fontSize);p.remove();return px>0?Math.round(Math.min(140,Math.max(100,px/17*100))):100}catch(e){return 100}}
+function uiApply(){const u=uiGet(),c=document.documentElement.classList;c.toggle('calm',!!u.calm);c.toggle('lite',!!u.lite);c.toggle('hc',!!u.hc);c.toggle('nohap',u.hap===false);document.documentElement.style.setProperty('--tsa',(['100','112','125'].includes(String(u.text))?u.text:tsAuto())+'%')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&uiGet().text==='auto')uiApply()});
 function uiSet(k,v){const u=uiGet();u[k]=v;try{localStorage.setItem('apex.ui',JSON.stringify(u))}catch(e){}uiApply()}
 const isApp=()=>{try{return matchMedia('(display-mode:standalone)').matches||!!navigator.standalone}catch(e){return false}};
 const WATCH_SC='Apex Workout',WATCH_LINK='https://www.icloud.com/shortcuts/ff2243c70368471eb9e24bd36d82d43b',watchOn=()=>{try{return localStorage.getItem('apex.watch')==='1'}catch(e){return false}};

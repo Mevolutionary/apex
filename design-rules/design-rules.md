@@ -80,6 +80,7 @@ Every drag in Apex, who owns it, and how clashes are settled. A new gesture gets
 | Launcher swipe-up | up from the dock | up | Opens all features (past 22%), full screen on a longer pull. Pull down inside the launcher to close; lets go if the finger moves more sideways. |
 | Dock edit drag | the dock row inside the launcher (`#dockrow`) | left / right | Reorders dock items. Stops its touches reaching the launcher drag. |
 | Settings back | Settings page (`#setpage`), first 28px from the left | right | Goes from a group back to the list, then closes Settings, past 40% or on a flick. Not on Android, where the edge belongs to the system. |
+| Chart scrub | Any line chart (`.chw`) | sideways | Drag moves a rule and readout to the nearest point, with a haptic tick per point. Vertical drags still scroll (`touch-action: pan-y`); page swipes and sheet drags skip charts. Arrow keys do the same. |
 | Welcome guide | the welcome pages | left / right | Next and previous page; nothing else is under it. |
 | Android edge Back | 28px at the left and right edges, Android only | in from the edge | Belongs to Android. Back closes the top thing first: lock, welcome guide, sheet, launcher, Settings group, Settings, then goes back through screens, then leaves from Home. |
 

@@ -68,11 +68,10 @@ test('V4 Home is four items in order: workout, food left, weigh-in, rank; weekly
   await app.evaluate(() => go('body'));
   await expect(app.locator('#view')).toContainText('This week');
   await expect(app.locator('#view')).toContainText('Recent records');
-  // Weigh in on Home goes to Body with the weight box ready
+  // Weigh in on Home opens the number pad (P4, tested in phase6.spec.js)
   await app.evaluate(() => { S.weights = []; go('home'); });
   await app.locator('#view [data-a="home-weigh"]').click();
-  await expect.poll(() => app.evaluate(() => tab)).toBe('body');
-  await expect.poll(() => app.evaluate(() => document.activeElement && document.activeElement.id)).toBe('bw-val');
+  await expect(app.locator('#sheet')).toHaveAttribute('data-kind', 'weigh');
 });
 
 test('V5 the gesture map is in the design rules and page swipes skip every sideways scroller', () => {
