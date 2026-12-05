@@ -1,0 +1,13 @@
+{
+  "name": "apex-tests",
+  "version": "1.0.0",
+  "description": "Playwright WebKit tests for Apex",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  },
+  "private": true
+}
