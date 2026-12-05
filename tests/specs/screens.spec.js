@@ -37,7 +37,7 @@ test('every Settings group opens', async ({ app, errors }) => {
   await act(app, 'settings');
   await expect(app.locator('#setpage')).toBeVisible();
   const groups = await app.locator('#setpage [data-a="sp-go"]').evaluateAll(b => b.map(x => x.dataset.v));
-  expect(groups).toEqual(['account', 'general', 'workouts', 'food', 'devices', 'privacy', 'about']);
+  expect(groups).toEqual(['account', 'general', 'pers', 'workouts', 'food', 'devices', 'privacy', 'about']);
   for (const g of groups) {
     await app.locator(`#setpage [data-a="sp-go"][data-v="${g}"]`).click();
     await expect(app.locator('#sp-det .sp-title')).toBeVisible();

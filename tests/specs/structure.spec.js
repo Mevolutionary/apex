@@ -21,7 +21,7 @@ test('V2 Settings is a full page with grouped rows, search, and back', async ({ 
   await app.locator('#sp-q').fill('zzqx');
   await expect(app.locator('#sp-body .sp-none')).toContainText('No settings match');
   await app.locator('#setpage [data-a="sp-clear"]').click();
-  await expect(app.locator('#setpage [data-a="sp-go"]')).toHaveCount(7);
+  await expect(app.locator('#setpage [data-a="sp-go"]')).toHaveCount(8); // phase 8 added Personalisation
   // old links to tabs land on the new groups
   await app.evaluate(() => settingsSheet('security'));
   await expect(app.locator('#sp-det .sp-title')).toHaveText('Privacy');

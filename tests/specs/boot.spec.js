@@ -3,7 +3,7 @@ const path = require('path');
 const { test, expect, prepare, boot } = require('./helpers');
 
 const root = path.join(__dirname, '..', '..');
-const ADDONS = ['charts', 'ranks', 'train', 'home', 'nutrition', 'afcd', 'foodsearch', 'meals', 'coach', 'summary', 'studies', 'board', 'progress', 'extras', 'more', 'welcome', 'polish', 'workout', 'health', 'settings', 'report', 'secure', 'groups', 'android', 'perf'];
+const ADDONS = ['charts', 'ranks', 'train', 'home', 'nutrition', 'afcd', 'foodsearch', 'meals', 'coach', 'summary', 'studies', 'board', 'progress', 'extras', 'more', 'welcome', 'polish', 'workout', 'health', 'settings', 'personal', 'report', 'secure', 'groups', 'android', 'perf'];
 
 test('opens to Home with example data and no errors', async ({ app, errors }) => {
   await expect(app.locator('#view h1')).toHaveText('Apex');

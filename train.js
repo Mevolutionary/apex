@@ -20,6 +20,7 @@
 .srow::after{content:'Delete';position:absolute;top:0;bottom:0;left:calc(100% + 10px);width:100vw;border-radius:12px;background:oklch(45% 0.12 25);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;padding-left:18px;opacity:0;transition:background-color .15s var(--ease-out)}
 .srow.swiping::after{opacity:1}.srow.past::after{background:var(--bad)}
 .addset{margin-top:12px}
+.addrow{display:flex;gap:8px;margin-top:12px}.addrow .addset{flex:1;margin-top:0}.rmset{flex:none;width:56px;padding:0}.rmset svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .sets .h{white-space:nowrap}
 /* W3: a suggestion must never look like a logged number: dimmer and lighter than what you type */
 .sets input::placeholder{color:rgb(245 247 252 / .42);font-weight:600}
@@ -61,11 +62,11 @@ function train(){const a=S.active;if(!a){const last=S.workouts[S.workouts.length
     ${note?`<button class="exnotes" data-a="ex-more" data-x="${i}" aria-label="Note: ${esc(note)}. Tap to edit">${esc(note)}</button>`:''}
     ${e.sets.length?`<div class="sets${rir?' rir':''}"><span class="h">Set</span><span class="h">${rir?'Last':'Last time'}</span><span class="h">${ex.bw?'+'+unit():unit()}</span><span class="h">Reps</span>${rir?'<span class="h">RIR</span>':''}<span class="h">Done</span>
     ${e.sets.map((s,j)=>{const p=prevFor(pe,e.sets,j),g=nextSet(e,j),isPr=s.t!=='w'&&s.done&&best&&score(ex,s)>best.sc+1e-6,lab=s.t?SETT[s.t][0]:++wn;if(s.t&&s.t!=='w')wn++;
-      return `<div class="srow" data-x="${i}" data-s="${j}"><button class="n ${s.t?'t'+s.t:''}" data-a="set-type" data-x="${i}" data-s="${j}" aria-label="Set ${j+1}, ${s.t?SETT[s.t][1]:'normal set'}. Tap for set type or delete. Swipe left to delete">${isPr?'<span class="pr">PR</span>':lab}</button><span class="prev">${p?disp(p.w||0)+' × '+p.r:'—'}</span>
+      return `<div class="srow" data-x="${i}" data-s="${j}"><button class="n ${s.t?'t'+s.t:''}" data-a="set-type" data-x="${i}" data-s="${j}" aria-label="Set ${j+1}, ${s.t?SETT[s.t][1]:'normal set'}. Tap for set type or delete${setsMode()==='button'?'':'. Swipe left to delete'}">${isPr?'<span class="pr">PR</span>':lab}</button><span class="prev">${p?disp(p.w||0)+' × '+p.r:'—'}</span>
       <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" step="any" id="w-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="w" value="${disp(s.w)}" placeholder="${g&&g.w!=null?disp(g.w):'0'}" aria-label="Weight, set ${j+1}${g&&g.w!=null?', suggested '+disp(g.w):''}"></span>
       <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" id="r-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="r" value="${s.r??''}" placeholder="${g&&g.r!=null?g.r:'0'}" aria-label="Reps, set ${j+1}${g&&g.r!=null?', suggested '+g.r:''}"></span>${typeof rirCell==='function'?rirCell(s,i,j):''}
       <div role="button" tabindex="0" class="check ${s.done?'on':''}" data-a="check" data-x="${i}" data-s="${j}" aria-label="Mark set ${j+1} done" aria-pressed="${!!s.done}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${HX}</div>${typeof dropRow==='function'?dropRow(s,i,j):''}</div>`}).join('')}</div>`:''}
-    <button class="btn sm block addset" data-a="add-set" data-x="${i}">Add set</button></section>`}).join('')}
+    ${setsMode()!=='swipe'&&e.sets.length?`<div class="addrow"><button class="btn sm addset" data-a="add-set" data-x="${i}">Add set</button><button class="btn sm rmset" data-a="set-rm-last" data-x="${i}" aria-label="Remove a set from ${esc(ex.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button></div>`:`<button class="btn sm block addset" data-a="add-set" data-x="${i}">Add set</button>`}</section>`}).join('')}
   ${(a.cardio||[]).length?`<section class="glass card"><h3 style="font-size:17px;font-weight:800">Cardio</h3><div class="list" style="margin-top:10px">${a.cardio.map((c,i)=>`<div class="row between"><span>${esc(c.type)} <span class="small muted">${c.mins} min${c.km?' · '+(S.settings.unit==='lb'?Math.round(c.km/1.609*10)/10+' mi':c.km+' km'):''}</span></span><button class="btn sm danger" data-a="cardio-rm" data-x="${i}">Remove</button></div>`).join('')}</div></section>`:''}
   <div class="row"><button class="btn" style="flex:1" data-a="pick">Add exercise</button><button class="btn" style="flex:1" data-a="cardio">Add cardio</button></div>
   ${a.exercises.length?'<div class="small muted" style="text-align:center">Grey numbers are today\'s suggestion. Tick a set to log it. Swipe a set left to delete it, or tap its number for warm-up, drop set or to failure.</div>':''}
@@ -90,6 +91,8 @@ function setTypeSheet(i,j){const e=S.active&&S.active.exercises[i],st=e&&e.sets[
   const opts=[['','Normal set','Counts towards PRs, ranks and volume'],['w','Warm-up','Not counted towards PRs or volume'],['d','Drop set','Add the weights you dropped to under it'],['f','To failure','A working set taken to failure']];
   openSheet(`<h2>Set ${j+1} · ${esc(exById(e.exId).name)}</h2><div class="stack"><div class="list tymenu">${opts.map(o=>{const on=(st.t||'')===o[0];return `<button class="row between" style="width:100%;text-align:left" data-a="set-t" data-x="${i}" data-s="${j}" data-v="${o[0]}" aria-pressed="${on}"><span style="min-width:0"><span style="font-weight:600;display:block">${o[1]}</span><span class="small muted">${o[2]}</span></span>${on?'<span class="on-mark">✓</span>':''}</button>`}).join('')}</div>
   <button class="btn danger block" data-a="set-del" data-x="${i}" data-s="${j}">Delete set</button></div>`,'settype')}
+/* U1: how sets are removed: 'swipe' (default, as before 0.88), 'button' (a − beside Add set, no swipe) or 'both' */
+const setsMode=()=>{const m=S.settings.pers&&S.settings.pers.sets;return m==='button'||m==='both'?m:'swipe'};
 function deleteSet(i,j){const e=S.active&&S.active.exercises[i];if(!e||!e.sets[j])return;const s=e.sets.splice(j,1)[0];save('active');render();
   undoToast('Set deleted.',()=>{if(S.active&&S.active.exercises.includes(e)){e.sets.splice(Math.min(j,e.sets.length),0,s);save('active');render()}})}
 
@@ -112,6 +115,7 @@ function trainAction(a,v,b){const x=b&&b.dataset?+b.dataset.x:NaN,s=b&&b.dataset
   case 'set-type':if(!S.active)return false;setTypeSheet(x,s);return true;
   case 'set-t':{const st=S.active&&S.active.exercises[x]&&S.active.exercises[x].sets[s];if(!st)return true;if(v)st.t=v;else delete st.t;save('active');closeSheet();render();return true}
   case 'set-del':closeSheet();deleteSet(x,s);return true;
+  case 'set-rm-last':{const e=S.active&&S.active.exercises[x];if(!e||!e.sets.length)return true;let j=-1;for(let k=e.sets.length-1;k>=0;k--)if(!e.sets[k].done){j=k;break}deleteSet(x,j<0?e.sets.length-1:j);return true}
   case 'add-set':{const e=S.active&&S.active.exercises[x];if(!e)return true;e.sets.push({w:null,r:null,done:false});save('active');render();return true}
   case 'finish':if(!S.active)return false;finishAsk();return true;
   case 'finish-drop':if(S.active)finish();return true;
@@ -124,7 +128,7 @@ function trainAction(a,v,b){const x=b&&b.dataset?+b.dataset.x:NaN,s=b&&b.dataset
    row it turns bright red with a tap of haptics, and letting go there deletes the set (Undo in the toast). Vertical
    moves are left to scrolling. On Android the screen edges stay with the system Back gesture. */
 let srow=null;
-document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('#view .srow');srow=null;if(!r||!S.active||e.touches.length>1)return;const t=e.touches[0];
+document.addEventListener('touchstart',e=>{const r=e.target.closest&&e.target.closest('#view .srow');srow=null;if(!r||!S.active||e.touches.length>1||setsMode()==='button')return;const t=e.touches[0];
   if(typeof andEdge==='function'&&andEdge(t.clientX))return;srow={r,x:t.clientX,y:t.clientY,dx:0,on:false,dead:false,past:false,w:r.offsetWidth}},{passive:true});
 document.addEventListener('touchmove',e=>{const d=srow;if(!d||d.dead)return;const t=e.touches[0],dx=t.clientX-d.x,dy=t.clientY-d.y;
   if(!d.on){if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){d.dead=true;return}if(!(dx<-10&&-dx>Math.abs(dy)*1.2))return;
