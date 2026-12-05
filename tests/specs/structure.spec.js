@@ -145,3 +145,28 @@ test('V1 a customised dock is kept, and a docked child screen lights itself', as
   await app.evaluate(() => go('progress')); // Body is docked, so Progress lights Body
   await expect(app.locator('#nav .di[data-v="body"]')).toHaveAttribute('aria-current', 'page');
 });
+
+test('Settings opens with a back button on the left that names the screen it returns to', async ({ app }) => {
+  await app.evaluate(() => { go('body'); settingsSheet(); });
+  const back = app.locator('#sp-root .sp-bar [data-a="sp-close"]');
+  await expect(back).toHaveText('Body');
+  await expect(back).toHaveAttribute('aria-label', 'Back to Body');
+  const b = await back.boundingBox(), vw = app.viewportSize().width;
+  expect(b.x + b.width / 2).toBeLessThan(vw / 2); // on the left, where the swipe back starts
+  await back.click();
+  await expect(app.locator('#setpage')).toBeHidden();
+  expect(await app.evaluate(() => tab)).toBe('body');
+});
+
+test('no block on any screen is squashed by the scrolling column (Home keeps Coach and Ask)', async ({ app }) => {
+  await app.setViewportSize({ width: 375, height: 667 });
+  const r = await app.evaluate(() => {
+    S.workouts.push({ id: 'w1', name: 'Push', start: Date.now() - 864e5, end: Date.now() - 864e5 + 3e6, exercises: [{ exId: 'bench', sets: [{ w: 60, r: 8 }] }] });
+    S.weights.push({ d: ymd(Date.now() - 864e5), kg: 80 });
+    return Object.keys(ITEMS).filter(k => ITEMS[k].kind === 'screen').map(t => { go(t); const v = document.getElementById('view');
+      return [t, [...v.children].filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).flexShrink !== '0').length,
+        t === 'home' ? Math.round(document.querySelector('#view .hl-more').getBoundingClientRect().height) : null] });
+  });
+  for (const [t, shrinkable] of r) expect(shrinkable, t).toBe(0);
+  expect(r.find(x => x[0] === 'home')[2]).toBeGreaterThan(90); // two rows of at least 44 px
+});
