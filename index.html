@@ -14,9 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
-/* A10: Nunito is served from Apex itself (Latin only, weights 600 to 900, 54 KB, SIL Open Font License in fonts/), so no request goes to Google.
-   On iPhone the system rounded font is used first anyway; this is mainly for Android friends. */
-@font-face{font-family:'Nunito';src:url('fonts/nunito-latin.woff?v=1') format('woff');font-weight:600 900;font-style:normal;font-display:swap}
+/* L3: headings use the iPhone's own rounded font (SF Pro Rounded via ui-rounded); other phones use their system font. No web font is downloaded. */
 /* Layout idea: one phone-width column of glass panels floating over a slow colour field; a floating glass tab bar; sheets rise from the bottom. Single dark theme by choice. */
 :root{
   color-scheme:dark;
@@ -38,7 +36,7 @@
   --tint:rgb(10 12 28 / .48);
   /* nested corners: inner radius = outer radius - padding (cards 30 - 18 = 12, sheets 36 - 18 = 18) */
   --ir:18px;
-  --display:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;
+  --display:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
   --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   --r:30px;
   interpolate-size:allow-keywords;
@@ -357,7 +355,7 @@ const TIERS=[['Iron','#9aa3ad'],['Bronze','#d1915f'],['Silver','#d5dbe3'],['Gold
 /* estimated 1RM as a multiple of bodyweight needed to reach Bronze … Titan (male) */
 const STD={bench:[.5,.75,1,1.25,1.5,1.9],squat:[.75,1,1.35,1.75,2.1,2.6],dead:[1,1.25,1.6,2,2.5,3],ohp:[.35,.5,.65,.8,1,1.25],row:[.5,.7,.9,1.1,1.35,1.6],pullup:[1,1.1,1.25,1.45,1.7,2]};
 const FEM={bench:.6,squat:.75,dead:.75,ohp:.62,row:.65};
-const LB=2.20462, DAY=864e5, VERSION='0.81';
+const LB=2.20462, DAY=864e5, VERSION='0.82';
 
 let S={settings:{unit:'kg',sex:'male',rest:120},custom:[],routines:[],weights:[],workouts:[],active:null,food:{},foods:[]};
 let tab='home', expanded=null, pickFilter='All', pickQuery='', confirmCb=null, rest=null, DEMO=null;
@@ -595,7 +593,7 @@ function dotsFactor(bw){const c=DOTS[S.settings.sex==='female'?'female':'male'],
 function rankFor(id){const bw=bwNow(),b=bestOf(V().workouts,id);if(!bw||!b)return null;const k=dotsFactor(bw),ratio=b.sc/bw*k,t=thresholds(id);let tier=0;while(tier<t.length&&ratio>=t[tier])tier++;
   const lo=tier?t[tier-1]:0,hi=t[tier];const prog=hi?Math.min(1,Math.max(0,(ratio-lo)/(hi-lo))):1;return{id,tier,prog,ratio,plain:b.sc/bw,kg:b.sc,nextKg:hi?hi*bw/k:null}}
 function overall(){const rs=Object.keys(STD).map(rankFor).filter(Boolean);if(!rs.length)return null;const avg=rs.reduce((a,r)=>a+r.tier+(r.tier<6?r.prog:0),0)/rs.length;return{tier:Math.min(6,Math.floor(avg)),prog:avg%1,count:rs.length}}
-function emblem(tier,size){const c=TIERS[tier][1],id='g'+tier+size;return `<svg class="emblem" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".45"/></linearGradient></defs><path d="M30 3 53 16v28L30 57 7 44V16z" fill="url(#${id})" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><path d="M30 12 45 20.5v19L30 48 15 39.5v-19z" fill="rgba(8,10,22,.55)"/><text x="30" y="36" text-anchor="middle" font-family="ui-rounded,Nunito,sans-serif" font-weight="900" font-size="17" fill="${c}">${TIERS[tier][0][0]}</text></svg>`}
+function emblem(tier,size){const c=TIERS[tier][1],id='g'+tier+size;return `<svg class="emblem" width="${size}" height="${size}" viewBox="0 0 60 60" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".45"/></linearGradient></defs><path d="M30 3 53 16v28L30 57 7 44V16z" fill="url(#${id})" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><path d="M30 12 45 20.5v19L30 48 15 39.5v-19z" fill="rgba(8,10,22,.55)"/><text x="30" y="36" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="900" font-size="17" fill="${c}">${TIERS[tier][0][0]}</text></svg>`}
 
 /* ================= screens ================= */
 const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',train:'<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>',history:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',ranks:'<path d="M12 3l7 4v6c0 4-3 7-7 8-4-1-7-4-7-8V7z"/>',body:'<path d="M4 18l5-6 4 3 7-9"/>',

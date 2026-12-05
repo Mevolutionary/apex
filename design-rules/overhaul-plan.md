@@ -4,7 +4,7 @@ Asher's approved list (Dec 2026). Phases and their order are in CLAUDE.md. Trial
 
 - L1 Glass only on controls (dock, sheets, rest bar, toasts, the Home rank card). Content cards go solid, with lighter surfaces as they rise.
 - L2 Static background; a thermal gradient only behind effort and heatmap views. Nothing loops by default.
-- L3 Trial: system font (SF Pro Rounded headings via ui-rounded, SF body) against the current Nunito. Screenshot Home, a workout and Ranks in both.
+- L3 Trial: system font (SF Pro Rounded headings via ui-rounded, SF body) against the current Nunito. Screenshot Home, a workout and Ranks in both. Chosen: system font (Nunito removed).
 - L4 One motion system: entrances from scale 0.97 plus fade, sheets on cubic-bezier(0.32,0.72,0,1) in about 260 ms, exits faster than entrances, no overshoot or bounce, nothing animating on first paint or live updates, all interruptible. Keep one playful moment: the dock highlight's hop. Page swipes keep their 380 ms slide.
 - L5 Every control reacts within one frame of a press (scale 0.97, haptic where it matters), before any save or network work.
 - L6 Accent only for state: one filled button per screen (the workout screen may have Finish and the current tick), rank colours only on emblems, status colours always with a word or symbol.

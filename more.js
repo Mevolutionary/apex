@@ -14,7 +14,7 @@ const iconCfg=()=>{try{return Object.assign({g:'text',t:'A',bg:'violet'},JSON.pa
 function iconDraw(cfg,size){const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),bg=IC_BG[cfg.bg]||IC_BG.violet,gr=x.createLinearGradient(0,0,size,size);gr.addColorStop(0,bg[0]);gr.addColorStop(1,bg[1]);x.fillStyle=gr;x.fillRect(0,0,size,size);
   const hl=x.createRadialGradient(size*.3,size*.2,0,size*.3,size*.2,size*.8);hl.addColorStop(0,'rgba(255,255,255,.28)');hl.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=hl;x.fillRect(0,0,size,size);
   const ink=cfg.bg==='mono'||cfg.bg==='gold'?'#14172b':'#ffffff';
-  if(cfg.g==='text'){const t=String(cfg.t||'A').slice(0,2);x.fillStyle=ink;x.textAlign='center';x.textBaseline='middle';x.font=`900 ${size*(t.length>1?.46:.62)}px Nunito, -apple-system, system-ui, sans-serif`;x.fillText(t,size/2,size*.54)}
+  if(cfg.g==='text'){const t=String(cfg.t||'A').slice(0,2);x.fillStyle=ink;x.textAlign='center';x.textBaseline='middle';x.font=`900 ${size*(t.length>1?.46:.62)}px ui-rounded, -apple-system, system-ui, sans-serif`;x.fillText(t,size/2,size*.54)}
   else{const s=size*.62/24;x.save();x.translate(size*.19,size*.19);x.scale(s,s);x.strokeStyle=ink;x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';try{x.stroke(new Path2D(IC_SYM[cfg.g]||IC_SYM.dumbbell))}catch(e){}x.restore()}
   return c.toDataURL('image/png')}
 function iconApply(){if(!localStorage.getItem('apex.icon'))return;try{const url=iconDraw(iconCfg(),360);document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l=>{l.href=url})}catch(e){}}

@@ -29,6 +29,6 @@ function sourcesSheet(){pushSheet(`<h2>Data sources and licences</h2><div class=
   <p style="margin:8px 0 0">The data is based on Australian foods and may not suit use in other countries. Values are averages for that kind of food, so a particular brand, cut or recipe can differ. The data is provided as is, without warranty.</p></div>
   <div class="tile small"><div style="font-weight:800;margin-bottom:6px">Open Food Facts</div>Packaged products and barcodes come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a volunteer database under the Open Database Licence.</div>
   <div class="tile small"><div style="font-weight:800;margin-bottom:6px">USDA FoodData Central</div>The backup search uses the US Department of Agriculture's FoodData Central, which is in the public domain.</div>
-  <div class="tile small"><div style="font-weight:800;margin-bottom:6px">Other parts</div>Barcode reading uses ZXing (Apache 2.0). The Nunito font is under the SIL Open Font Licence.</div>
+  <div class="tile small"><div style="font-weight:800;margin-bottom:6px">Other parts</div>Barcode reading uses ZXing (Apache 2.0).</div>
   </div>`,'sources')}
 function afcdAction(a){if(a==='sources'){sourcesSheet();return true}return false}
