@@ -16,6 +16,7 @@ Friends use it live from GitHub Pages, so their data and their trust come first.
 - Add-on scripts, loaded **in this order** by the `[...].forEach(n=>document.write(...))` line near the end of `index.html`:
   `charts, ranks, train, home, nutrition, afcd, foodsearch, meals, coach, summary, studies, board, progress, extras, more, welcome, polish, workout, health, settings, personal, report, secure, groups, android, perf`.
   `charts.js` (one chart style) and `ranks.js` (the Ranks screen) come first because the core and later files call them.
+  `personal.js` (phase 8 Personalisation: theme, accent, opening screen, week start, set removal, filled-in numbers) comes right after `settings.js`; its choices live in `S.settings.pers` (missing = today's behaviour), mirrored to `localStorage['apex.pers']` for a flash-free start. The light theme swaps CSS variables; faint fills use `rgb(var(--hi) / calc(a*var(--hik)))`, so write new ones that way.
   Add-ons extend the core by **reassigning core functions** (e.g. `const old=render; render=function(){...}`) and adding to `ITEMS`. Order matters: a later file wraps an earlier one. `perf.js` is last because it wraps functions by name to time them. If you replace a wrapped function, check every file that wraps it (`grep -n "name=" *.js`).
 - `config.js` — public Firebase web config (safe to publish; access is controlled by the Firestore rules in `README.md`).
 - `sw.js` — service worker: offline shell, cache name `apex-shell-vNN`. Only registered on https.

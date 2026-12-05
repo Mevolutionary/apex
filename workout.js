@@ -66,8 +66,8 @@ const RIR_LAB=q=>q==null?'–':q>=3?'3+':String(q);
 function rirCell(s,i,j){if(!rirOn())return'';return `<button class="rirb ${s.q!=null?'on':''}" data-a="rir" data-x="${i}" data-s="${j}" aria-label="Reps in reserve, set ${j+1}: ${s.q==null?'not set':RIR_LAB(s.q)}. Tap to change">${RIR_LAB(s.q)}</button>`}
 function rirSetting(sw){return sw('rir','Reps in reserve','Adds an RIR column: how many more reps you had left. The Coach uses it to judge effort')}
 (()=>{const st=document.createElement('style');st.textContent=`.sets.rir{grid-template-columns:32px 1fr 64px 48px 44px 44px;gap:8px 6px}
-.rirb{min-height:44px;border-radius:12px;background:rgb(255 255 255 / .05);font-family:var(--display);font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
-.rirb.on{color:var(--ink);background:rgb(255 255 255 / .1)}`;document.head.appendChild(st)})();
+.rirb{min-height:44px;border-radius:12px;background:rgb(var(--hi) / calc(.05*var(--hik)));font-family:var(--display);font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.rirb.on{color:var(--ink);background:rgb(var(--hi) / calc(.1*var(--hik)))}`;document.head.appendChild(st)})();
 {const wa0=workoutAction;workoutAction=function(a,v,b){
   if(a==='rir'&&S.active){const e=S.active.exercises[+b.dataset.x],s=e&&e.sets[+b.dataset.s];if(!s)return true;s.q=s.q==null?0:s.q>=3?undefined:s.q+1;if(s.q===undefined)delete s.q;save('active');
     b.textContent=RIR_LAB(s.q);b.classList.toggle('on',s.q!=null);b.setAttribute('aria-label',`Reps in reserve, set ${+b.dataset.s+1}: ${s.q==null?'not set':RIR_LAB(s.q)}. Tap to change`);if(typeof haptic==='function')haptic();return true}
@@ -87,7 +87,7 @@ if(typeof suggestLoad==='function'){const sl0=suggestLoad;suggestLoad=function(e
    One month at a time, each day shaded by how many working sets were done. Encouraging only: counts days
    trained, never "streak lost". */
 let calOff=0;
-function calCard(){const ws=V().workouts,now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+calOff,1),y=m.getFullYear(),mo=m.getMonth(),days=new Date(y,mo+1,0).getDate(),lead=(m.getDay()+6)%7;
+function calCard(){const ws=V().workouts,now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+calOff,1),y=m.getFullYear(),mo=m.getMonth(),days=new Date(y,mo+1,0).getDate(),lead=(m.getDay()-wkDay0()+7)%7;
   const by={};for(const w of ws){const d=new Date(w.start);if(d.getFullYear()!==y||d.getMonth()!==mo)continue;const k=d.getDate();(by[k]=by[k]||{n:0,ids:[]}).n+=setCount(w);by[k].ids.push(w.id)}
   const lvl=n=>n<=0?0:n<10?1:n<20?2:3,today=calOff===0?now.getDate():-1,trained=Object.keys(by).length;
   let cells='';for(let i=0;i<lead;i++)cells+='<span></span>';
@@ -95,15 +95,15 @@ function calCard(){const ws=V().workouts,now=new Date(),m=new Date(now.getFullYe
     cells+=x?`<button class="cd l${l}${d===today?' td':''}" data-a="cal-day" data-v="${x.ids[x.ids.length-1]}" aria-label="${lab}">${d}</button>`:`<span class="cd${d===today?' td':''}" aria-label="${lab}" role="img">${d}</span>`}
   const name=m.toLocaleDateString(undefined,{month:'long',year:'numeric'});
   return `<section class="glass card thermal"><div class="row between"><h2 style="margin:0">${name}</h2><div class="row" style="gap:6px"><button class="iconbtn cal-nav" data-a="cal-prev" aria-label="Previous month">‹</button><button class="iconbtn cal-nav" data-a="cal-next" aria-label="Next month" ${calOff>=0?'disabled':''}>›</button></div></div>
-    <div class="cal" aria-label="Training calendar for ${name}">${['M','T','W','T','F','S','S'].map(x=>`<span class="cw">${x}</span>`).join('')}${cells}</div>
+    <div class="cal" aria-label="Training calendar for ${name}">${(()=>{const d=['S','M','T','W','T','F','S'],k=wkDay0();return d.slice(k).concat(d.slice(0,k))})().map(x=>`<span class="cw">${x}</span>`).join('')}${cells}</div>
     <div class="small muted" style="margin-top:8px">${trained?`${trained} training day${trained===1?'':'s'} ${calOff===0?'so far this month':'this month'}. Darker means more sets.`:calOff===0?'Your training days this month will show here.':'No workouts logged this month.'}</div></section>`}
 (()=>{const st=document.createElement('style');st.textContent=`.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:12px}
 .cal .cw{font-size:11px;color:var(--ink-3);text-align:center;padding-bottom:2px}
-.cal .cd{aspect-ratio:1;min-height:36px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink-3);background:rgb(255 255 255 / .04);font-variant-numeric:tabular-nums}
+.cal .cd{aspect-ratio:1;min-height:36px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink-3);background:rgb(var(--hi) / calc(.04*var(--hik)));font-variant-numeric:tabular-nums}
 .cal .cd.l1{background:color-mix(in oklch,var(--blue) 35%,transparent);color:var(--ink)}
 .cal .cd.l2{background:color-mix(in oklch,var(--blue) 60%,transparent);color:var(--ink)}
 .cal .cd.l3{background:var(--blue);color:#0b1020}
-.cal .cd.td{outline:2px solid rgb(255 255 255 / .6);outline-offset:-2px}
+.cal .cd.td{outline:2px solid rgb(var(--hi) / calc(.6*var(--hik)));outline-offset:-2px}
 .cal-nav{width:44px;height:44px;font-size:22px;font-weight:700}.cal-nav[disabled]{opacity:.35}`;document.head.appendChild(st)})();
 {const wa1=workoutAction;workoutAction=function(a,v,b){
   if(a==='cal-prev'){calOff--;render();return true}

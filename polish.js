@@ -12,7 +12,7 @@ html.calm .shake{animation:none}
 /* message and Undo sit side by side on one line; a long exercise name is shortened with … rather than pushing Undo onto a second line */
 #toast.act{display:flex;align-items:center;gap:12px;max-width:min(92vw,440px);padding-right:8px}
 #toast.act>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#toast .undo{flex:none;margin:-6px 0;padding:0 16px;border-radius:999px;font-weight:800;color:var(--ink);background:rgb(255 255 255 / .16);min-height:44px}
+#toast .undo{flex:none;margin:-6px 0;padding:0 16px;border-radius:999px;font-weight:800;color:var(--ink);background:rgb(var(--hi) / calc(.16*var(--hik)));min-height:44px}
 #toast.act{pointer-events:auto}
 .hfade{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0%) calc(100% - var(--fr,0%)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl,0%) calc(100% - var(--fr,0%)),transparent)}
 [data-a="settings"]{position:relative}
@@ -20,7 +20,7 @@ html.syncing [data-a="settings"]::after,html.synced [data-a="settings"]::after{c
 html.synced [data-a="settings"]::after{background:var(--good)}
 html.syncing [data-a="settings"]::after{opacity:.75}
 .skel{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
-.skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg in oklch,rgb(255 255 255 / .07),rgb(255 255 255 / .16),rgb(255 255 255 / .07));background-size:200% 100%;animation:skel 1.4s linear infinite}
+.skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg in oklch,rgb(var(--hi) / calc(.07*var(--hik))),rgb(var(--hi) / calc(.16*var(--hik))),rgb(var(--hi) / calc(.07*var(--hik))));background-size:200% 100%;animation:skel 1.4s linear infinite}
 .skel i:nth-child(1){width:38%}.skel i:nth-child(2){width:92%;height:16px}.skel i:nth-child(3){width:64%}
 @keyframes skel{to{background-position:-200% 0}}
 html.calm .skel i{animation:none}

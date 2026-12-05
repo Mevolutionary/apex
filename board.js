@@ -7,7 +7,7 @@ ITEMS.board={label:'Leaderboard',kind:'screen'};
 ICON.board='<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>';
 
 (function(){const st=document.createElement('style');st.textContent=`
-.brow{display:flex;align-items:center;gap:12px;padding:12px 4px}.brow+.brow{border-top:1px solid rgba(255,255,255,.1)}
+.brow{display:flex;align-items:center;gap:12px;padding:12px 4px}.brow+.brow{border-top:1px solid rgb(var(--hi) / calc(.1*var(--hik)))}
 .brow .pos{font-family:var(--display);font-weight:900;width:26px;text-align:center;color:var(--ink-2)}
 .brow.me{background:rgba(123,108,255,.16);border-radius:14px;padding:12px 10px;margin:0 -6px;border-top-color:transparent}
 .brow.me+.brow{border-top-color:transparent}
@@ -36,6 +36,7 @@ function termsSheet(){pushMode=!!$('#scrim').classList.contains('on');openSheet(
 
 /* ---------- patch notes ---------- */
 const NOTES=[
+  ['0.89',['Settings › Personalisation has the rest of its choices: a light theme (or match your iPhone), an accent colour for buttons, ticks and switches, which screen Apex opens on, whether the week starts on Monday or Sunday, and last time\'s numbers typed into the boxes instead of shown faintly (they only count once you tick the set)','Reset to default puts everything back, with Undo','On sign-in your account\'s choices come with you to a new phone']],
   ['0.88',['New Personalisation group in Settings. First choice: how you remove sets. Pick Button (or Both) for a − beside Add set that removes the last set you have not ticked, with Undo. Swiping still works unless you pick Button only']],
   ['0.87',['Ranks shows what it takes to reach the next tier for each lift: the weight for your usual reps, or how many more reps, inside a ring showing how close you are','Rank badges are round now, in the app and on story cards','Weigh in on Home opens a number pad with yesterday\'s weight filled in: one tap saves it, with Undo','Charts are cleaner and you can drag across them to see each day or session. The weight chart shades the range of your scale readings','Text size has a new Auto setting that follows your iPhone\'s own text size. It is the new default; a size you picked yourself stays','Backups that include progress photos are now locked with a password you choose']],
   ['0.86',['Home scrolls to Coach and Ask again: they had been squashed out of sight, along with the Studies filter and the bottom few pixels of some cards','Settings has a back button at the top left, named after the screen you came from. Swiping in from the left edge still works too']],

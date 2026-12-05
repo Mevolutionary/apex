@@ -23,6 +23,7 @@
 .addrow{display:flex;gap:8px;margin-top:12px}.addrow .addset{flex:1;margin-top:0}.rmset{flex:none;width:56px;padding:0}.rmset svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .sets .h{white-space:nowrap}
 /* W3: a suggestion must never look like a logged number: dimmer and lighter than what you type */
+.sets input.pf{color:var(--ink-3);font-weight:600}
 .sets input::placeholder{color:rgb(245 247 252 / .42);font-weight:600}
 .tymenu .on-mark{color:var(--ink);font-weight:800}`;document.head.appendChild(st)})();
 
@@ -63,8 +64,8 @@ function train(){const a=S.active;if(!a){const last=S.workouts[S.workouts.length
     ${e.sets.length?`<div class="sets${rir?' rir':''}"><span class="h">Set</span><span class="h">${rir?'Last':'Last time'}</span><span class="h">${ex.bw?'+'+unit():unit()}</span><span class="h">Reps</span>${rir?'<span class="h">RIR</span>':''}<span class="h">Done</span>
     ${e.sets.map((s,j)=>{const p=prevFor(pe,e.sets,j),g=nextSet(e,j),isPr=s.t!=='w'&&s.done&&best&&score(ex,s)>best.sc+1e-6,lab=s.t?SETT[s.t][0]:++wn;if(s.t&&s.t!=='w')wn++;
       return `<div class="srow" data-x="${i}" data-s="${j}"><button class="n ${s.t?'t'+s.t:''}" data-a="set-type" data-x="${i}" data-s="${j}" aria-label="Set ${j+1}, ${s.t?SETT[s.t][1]:'normal set'}. Tap for set type or delete${setsMode()==='button'?'':'. Swipe left to delete'}">${isPr?'<span class="pr">PR</span>':lab}</button><span class="prev">${p?disp(p.w||0)+' × '+p.r:'—'}</span>
-      <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" step="any" id="w-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="w" value="${disp(s.w)}" placeholder="${g&&g.w!=null?disp(g.w):'0'}" aria-label="Weight, set ${j+1}${g&&g.w!=null?', suggested '+disp(g.w):''}"></span>
-      <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" id="r-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="r" value="${s.r??''}" placeholder="${g&&g.r!=null?g.r:'0'}" aria-label="Reps, set ${j+1}${g&&g.r!=null?', suggested '+g.r:''}"></span>${typeof rirCell==='function'?rirCell(s,i,j):''}
+      <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" step="any" id="w-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="w" ${pfAttr(s,'w',g&&g.w!=null?disp(g.w):null,disp(s.w))} placeholder="${g&&g.w!=null?disp(g.w):'0'}" aria-label="Weight, set ${j+1}${g&&g.w!=null?', suggested '+disp(g.w):''}"></span>
+      <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" id="r-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="r" ${pfAttr(s,'r',g&&g.r!=null?g.r:null,s.r??'')} placeholder="${g&&g.r!=null?g.r:'0'}" aria-label="Reps, set ${j+1}${g&&g.r!=null?', suggested '+g.r:''}"></span>${typeof rirCell==='function'?rirCell(s,i,j):''}
       <div role="button" tabindex="0" class="check ${s.done?'on':''}" data-a="check" data-x="${i}" data-s="${j}" aria-label="Mark set ${j+1} done" aria-pressed="${!!s.done}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${HX}</div>${typeof dropRow==='function'?dropRow(s,i,j):''}</div>`}).join('')}</div>`:''}
     ${setsMode()!=='swipe'&&e.sets.length?`<div class="addrow"><button class="btn sm addset" data-a="add-set" data-x="${i}">Add set</button><button class="btn sm rmset" data-a="set-rm-last" data-x="${i}" aria-label="Remove a set from ${esc(ex.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button></div>`:`<button class="btn sm block addset" data-a="add-set" data-x="${i}">Add set</button>`}</section>`}).join('')}
   ${(a.cardio||[]).length?`<section class="glass card"><h3 style="font-size:17px;font-weight:800">Cardio</h3><div class="list" style="margin-top:10px">${a.cardio.map((c,i)=>`<div class="row between"><span>${esc(c.type)} <span class="small muted">${c.mins} min${c.km?' · '+(S.settings.unit==='lb'?Math.round(c.km/1.609*10)/10+' mi':c.km+' km'):''}</span></span><button class="btn sm danger" data-a="cardio-rm" data-x="${i}">Remove</button></div>`).join('')}</div></section>`:''}
@@ -92,6 +93,10 @@ function setTypeSheet(i,j){const e=S.active&&S.active.exercises[i],st=e&&e.sets[
   openSheet(`<h2>Set ${j+1} · ${esc(exById(e.exId).name)}</h2><div class="stack"><div class="list tymenu">${opts.map(o=>{const on=(st.t||'')===o[0];return `<button class="row between" style="width:100%;text-align:left" data-a="set-t" data-x="${i}" data-s="${j}" data-v="${o[0]}" aria-pressed="${on}"><span style="min-width:0"><span style="font-weight:600;display:block">${o[1]}</span><span class="small muted">${o[2]}</span></span>${on?'<span class="on-mark">✓</span>':''}</button>`}).join('')}</div>
   <button class="btn danger block" data-a="set-del" data-x="${i}" data-s="${j}">Delete set</button></div>`,'settype')}
 /* U1: how sets are removed: 'swipe' (default, as before 0.88), 'button' (a − beside Add set, no swipe) or 'both' */
+/* U4: last time's numbers shown faintly (default, the placeholder) or filled in. A filled-in box only shows the suggestion:
+   the set keeps nothing until the box is typed in or the set is ticked, so an untouched set never counts towards PRs or volume. */
+const lastFill=()=>!!(S.settings.pers&&S.settings.pers.last==='fill');
+function pfAttr(s,f,sug,val){const on=lastFill()&&!s.done&&s[f]==null&&sug!=null;return on?`class="pf" value="${sug}"`:`value="${val}"`}
 const setsMode=()=>{const m=S.settings.pers&&S.settings.pers.sets;return m==='button'||m==='both'?m:'swipe'};
 function deleteSet(i,j){const e=S.active&&S.active.exercises[i];if(!e||!e.sets[j])return;const s=e.sets.splice(j,1)[0];save('active');render();
   undoToast('Set deleted.',()=>{if(S.active&&S.active.exercises.includes(e)){e.sets.splice(Math.min(j,e.sets.length),0,s);save('active');render()}})}

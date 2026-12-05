@@ -74,7 +74,7 @@ Every drag in Apex, who owns it, and how clashes are settled. A new gesture gets
 | Vertical scroll | screens, sheets, Settings, launcher | up / down | Native scrolling. Wins whenever the finger moves more up or down than sideways. |
 | Horizontal scrollers | chip rows, photo strip, wide segmented controls | left / right | Native scrolling. Page swipe skips them; a sheet or launcher drag gives up as soon as the finger moves more sideways than vertically. |
 | Sheet drag | `#sheet` | pull up for full screen, down to shrink or close | Only when the sheet is scrolled to the top (down) or not yet full (up). Inputs never start it. Lets go if the finger moves more sideways than up or down. |
-| Row swipe | set rows in a workout (`.srow`) | left, 10px+ and 1.2× more sideways | Deletes the set past 40%, with Undo. Rows own sideways swipes, so the page swipe never starts on them. Off within Android's edge zone. |
+| Row swipe | set rows in a workout (`.srow`) | left, 10px+ and 1.2× more sideways | Deletes the set past 40%, with Undo. Rows own sideways swipes, so the page swipe never starts on them. Off within Android's edge zone. | Turned off when Settings › Personalisation › Removing sets is Button (the − beside Add set does it instead).
 | Reorder drag | the handle above each exercise card (`.exgrab`) | up / down | Moves the card. `touch-action:none` on the handle; page swipe skips it. |
 | Dock scrub | along the dock (`#nav`) | left / right | The highlight follows the finger; the screen under it shows straight away; a tool opens on release. |
 | Launcher swipe-up | up from the dock | up | Opens all features (past 22%), full screen on a longer pull. Pull down inside the launcher to close; lets go if the finger moves more sideways. |

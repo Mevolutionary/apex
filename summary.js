@@ -5,7 +5,7 @@
 .hl{display:flex;gap:12px;align-items:flex-start}
 .hl>i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:linear-gradient(135deg,var(--cool),var(--warm))}
 .hl.gold>i{background:var(--gold)}
-.storyprev{display:block;width:132px;border-radius:16px;border:1px solid rgba(255,255,255,.2);flex:none}
+.storyprev{display:block;width:132px;border-radius:16px;border:1px solid rgb(var(--hi) / calc(.2*var(--hik)));flex:none}
 .storyprev.ov{padding:8px;background:linear-gradient(160deg,#4a4f66,#23263a);box-sizing:border-box}
 `;document.head.appendChild(st)})();
 
@@ -16,7 +16,7 @@ const bestSet=(ex,sets)=>sets.reduce((a,s)=>score(ex,s)>score(ex,a)?s:a,sets[0])
 /* Everything worth calling out about one workout. */
 function workoutFacts(w){const list=S.workouts,idx=list.indexOf(w),vol=volume(w),prev=list.slice(0,idx<0?list.length:idx).reverse().find(x=>x.name===w.name&&x.id!==w.id),mus={};
   for(const e of w.exercises){const m=exById(e.exId).muscle;mus[m]=(mus[m]||0)+e.sets.length}
-  const wkStart=(()=>{const d=new Date(w.start);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()})(),thisWeek=list.filter(x=>x.start>=wkStart&&x.start<=w.start).length;
+  const wkStart=weekStart(w.start),thisWeek=list.filter(x=>x.start>=wkStart&&x.start<=w.start).length;
   return{vol,prev,change:prev&&volume(prev)>0?Math.round((vol-volume(prev))/volume(prev)*100):null,mus:Object.entries(mus).sort((a,b)=>b[1]-a[1]),nth:idx<0?list.length:idx+1,streak:streak(list),thisWeek}}
 function highlightRows(w,f){const out=[],u=unit();
   for(const up of w.up||[])out.push(['gold',`${esc(exById(up.id).name)} moved up to ${TIERS[up.to][0]}`,`from ${up.from==null?'unranked':TIERS[up.from][0]}`]);

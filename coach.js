@@ -3,7 +3,7 @@
 
 (function(){const st=document.createElement('style');st.textContent=`
 .mrow{display:grid;grid-template-columns:92px 1fr 74px;gap:10px;align-items:center;font-size:13px}
-.mtrack{position:relative;height:10px;border-radius:999px;background:rgba(255,255,255,.08)}
+.mtrack{position:relative;height:10px;border-radius:999px;background:rgb(var(--hi) / calc(.08*var(--hik)))}
 .mtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--cool),var(--warm))}
 .mtrack .mk{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:#fff}
 .crow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;width:100%;text-align:left}

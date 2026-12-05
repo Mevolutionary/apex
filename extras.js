@@ -9,7 +9,7 @@ ICON.ask='<path d="M4 5h16v11H9l-5 4z"/><path d="M9.500 9a2.500 2.500 0 1 1 3.50
 (function(){const st=document.createElement('style');st.textContent=`
 .qa{display:flex;flex-direction:column;gap:10px}
 .qa .q{align-self:flex-end;max-width:86%;padding:10px 14px;border-radius:18px 18px 6px 18px;background:rgba(123,108,255,.38);font-weight:600}
-.qa .a{align-self:flex-start;max-width:94%;padding:12px 14px;border-radius:18px 18px 18px 6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);white-space:pre-line;line-height:1.45}
+.qa .a{align-self:flex-start;max-width:94%;padding:12px 14px;border-radius:18px 18px 18px 6px;background:rgb(var(--hi) / calc(.08*var(--hik)));border:1px solid rgb(var(--hi) / calc(.12*var(--hik)));white-space:pre-line;line-height:1.45}
 .askbar{display:flex;gap:8px}.askbar input{flex:1;min-width:0}
 `;document.head.appendChild(st)})();
 

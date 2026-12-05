@@ -2,7 +2,7 @@
    Loaded after the main script in index.html and uses its globals (S, save, openSheet, toast, ...). */
 
 (function(){const st=document.createElement('style');st.textContent=`
-.ring{flex:none}
+.ring{flex:none}.ring .rv{fill:#f5f7fc}.ring .rs{fill:rgba(245,247,252,.6)}.ring .rt{stroke:rgba(255,255,255,.1)}html.light .ring .rv{fill:var(--ink)}html.light .ring .rs{fill:var(--ink-2)}html.light .ring .rt{stroke:rgb(16 20 40 / .1)}
 .macro{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;font-size:13px}
 .frow{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;text-align:left}
 .frow .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
@@ -13,15 +13,15 @@
 .per{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .per label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--ink-2)}
 .per input{padding:0 6px;text-align:center}
-.spin{width:44px;height:44px;margin:0 auto;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#fff;animation:spin .9s linear infinite}
+.spin{width:44px;height:44px;margin:0 auto;border-radius:50%;border:4px solid rgb(var(--hi) / calc(.15*var(--hik)));border-top-color:#fff;animation:spin .9s linear infinite}
 .spin.sm{width:16px;height:16px;border-width:2px;margin:0;display:inline-block;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 .step{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
 .step>b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0b0d18;font-family:var(--display);font-weight:900}
-.shot{margin-top:8px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.3);padding:10px;font-size:12px;color:var(--ink-2)}
-.shot .bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--ink);font-size:12px;overflow:hidden;white-space:nowrap}
+.shot{margin-top:8px;border-radius:14px;border:1px solid rgb(var(--hi) / calc(.16*var(--hik)));background:rgb(0 0 0 / calc(.3*var(--lok)));padding:10px;font-size:12px;color:var(--ink-2)}
+.shot .bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgb(var(--hi) / calc(.1*var(--hik)));color:var(--ink);font-size:12px;overflow:hidden;white-space:nowrap}
 .shot .fakebtn{display:inline-block;margin-top:8px;padding:7px 12px;border-radius:10px;background:#fff;color:#0b0d18;font-weight:700;box-shadow:0 0 0 3px rgba(255,209,102,.9)}
-.shot .key{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);font-family:ui-monospace,monospace;color:var(--ink)}
+.shot .key{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgb(var(--hi) / calc(.08*var(--hik)));font-family:ui-monospace,monospace;color:var(--ink)}
 .shot .key span:last-child{font-family:var(--body);font-weight:700;padding:3px 8px;border-radius:8px;background:#fff;color:#0b0d18;box-shadow:0 0 0 3px rgba(255,209,102,.9)}
 select{-webkit-appearance:none;appearance:none}
 `;document.head.appendChild(st)})();
@@ -81,8 +81,8 @@ function goalSave(){const age=+$('#ng-age').value,hh=+$('#ng-h').value,wEl=$('#n
 /* ================= screens ================= */
 function ring(eaten,target){const R=46,C=2*Math.PI*R,f=Math.min(1,target?eaten/target:0),over=target&&eaten>target;
   return `<svg class="ring" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="${r0(eaten)} of ${r0(target)} kilocalories"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b6cff"/><stop offset="1" stop-color="#ff7a59"/></linearGradient></defs>
-  <circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="${over?'#ff6b6b':'url(#rg)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/>
-  <text x="60" y="58" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="900" font-size="24" fill="#f5f7fc">${en(eaten)}</text><text x="60" y="76" text-anchor="middle" font-size="11" fill="rgba(245,247,252,.6)">of ${en(target)} ${eu()}</text></svg>`}
+  <circle cx="60" cy="60" r="${R}" fill="none" class="rt" stroke-width="12"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="${over?'#ff6b6b':'url(#rg)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/>
+  <text x="60" y="58" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-weight="900" font-size="24" class="rv">${en(eaten)}</text><text x="60" y="76" text-anchor="middle" font-size="11" class="rs">of ${en(target)} ${eu()}</text></svg>`}
 const macroRow=(l,v,t)=>`<div class="macro"><span>${l}</span><div class="track"><i style="width:${Math.min(100,t?v/t*100:0)}%"></i></div><span class="num">${r0(v)}${t?' / '+t:''} g</span></div>`;
 function food(){const l=dayList(foodDay).filter(e=>!e.w),t=fsum(l),tg=targets(),today=ymd(Date.now()),isToday=foodDay===today;
   const label=isToday?'Today':foodDay===ymd(Date.now()-DAY)?'Yesterday':niceDate(foodDay+'T12:00');
