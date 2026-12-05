@@ -353,7 +353,7 @@ const TIERS=[['Iron','#9aa3ad'],['Bronze','#d1915f'],['Silver','#d5dbe3'],['Gold
 /* estimated 1RM as a multiple of bodyweight needed to reach Bronze … Titan (male) */
 const STD={bench:[.5,.75,1,1.25,1.5,1.9],squat:[.75,1,1.35,1.75,2.1,2.6],dead:[1,1.25,1.6,2,2.5,3],ohp:[.35,.5,.65,.8,1,1.25],row:[.5,.7,.9,1.1,1.35,1.6],pullup:[1,1.1,1.25,1.45,1.7,2]};
 const FEM={bench:.6,squat:.75,dead:.75,ohp:.62,row:.65};
-const LB=2.20462, DAY=864e5, VERSION='0.84';
+const LB=2.20462, DAY=864e5, VERSION='0.85';
 
 let S={settings:{unit:'kg',sex:'male',rest:120},custom:[],routines:[],weights:[],workouts:[],active:null,food:{},foods:[]};
 let tab='home', expanded=null, pickFilter='All', pickQuery='', confirmCb=null, rest=null, DEMO=null;
@@ -608,9 +608,11 @@ let dockEdit=false,navDragging=false;
 const withTicks=html=>html.replace(/<button (class="(?:btn|ltile|chip)[\s\S]*?)>([\s\S]*?)<\/button>/g,(m,a,b)=>`<div role="button" tabindex="0" ${a}>${b}${HX}</div>`);
 const HX='<input type="checkbox" switch class="hx" tabindex="-1" aria-hidden="true">';
 function dock(){const d=(S.settings.dock||DEFAULT_DOCK).filter(id=>ITEMS[id]&&ITEMS[id].kind!=='soon');return d.length>=2?d.slice(0,5):DEFAULT_DOCK}
-const swipeOrder=()=>{const d=dock().filter(id=>ITEMS[id].kind==='screen');return d.includes(tab)?d:SCREENS};
+/* navTab(): the dock item a screen belongs to (V1 trial groups History under Train and so on; otherwise the screen itself) */
+const navTab=()=>typeof navParent==='function'?navParent(tab):tab;
+const swipeOrder=()=>{const d=dock().filter(id=>ITEMS[id].kind==='screen');return d.includes(navTab())?d:SCREENS};
 function buildNav(){const d=dock(),nav=$('#nav');nav.dataset.sig=d.join();nav.style.setProperty('--n',d.length);nav.innerHTML='<button class="grab" data-a="launcher" aria-label="Open all features"></button><input type="checkbox" switch class="hx navhx" tabindex="-1" aria-hidden="true"><span class="ind"></span>'+d.map(k=>`<div class="di" role="button" tabindex="0" data-a="open" data-v="${k}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${ITEMS[k].label}${HX}</div>`).join('')}
-function renderNav(){const d=dock(),nav=$('#nav');if(nav.dataset.sig!==d.join())buildNav();const i=d.indexOf(tab);document.querySelectorAll('#nav .di').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-current',i===j?'page':'false')});const ind=document.querySelector('#nav .ind');if(ind&&!navDragging){ind.style.opacity=i<0?0:1;if(i>=0)ind.style.transform='translateX('+i*100+'%)'}}
+function renderNav(){const d=dock(),nav=$('#nav');if(nav.dataset.sig!==d.join())buildNav();const i=d.indexOf(navTab());document.querySelectorAll('#nav .di').forEach((b,j)=>{b.classList.toggle('on',i===j);b.setAttribute('aria-current',i===j?'page':'false')});const ind=document.querySelector('#nav .ind');if(ind&&!navDragging){ind.style.opacity=i<0?0:1;if(i>=0)ind.style.transform='translateX('+i*100+'%)'}}
 function openItem(id){const it=ITEMS[id];if(!it)return;if(it.kind==='soon'){toast(it.label+' arrives in '+it.note+'.');return}launcherClose();if(it.kind==='screen'){closeSheet();go(id)}else if(id==='plates')platesSheet();else if(id==='scan'){closeSheet();if(tab!=='food')go('food');nutAction('fd-scan')}else if(id==='settings')settingsSheet()}
 /* The launcher is a floating panel that starts at the dock's exact size and shape and grows upward. p is how open it is, 0 to 1, so a finger can drive it directly. */
 const L={open:false,full:false,p:0,H:0,HF:0,dockH:64,timer:null}; /* p: 0 = dock, 1 = open, 2 = full screen */
@@ -973,7 +975,7 @@ function initGestures(){const nav=$('#nav'),view=$('#view'),sh=$('#sheet');
   let sw=null;
   view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.stchips,.seg,.exgrab,.srow')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
   view.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
-    const o=swipeOrder(),n=o.indexOf(tab)+(dx<0?1:-1);if(n<0||n>=o.length)return;haptic();go(o[n],1)},{passive:true});
+    const o=swipeOrder(),n=o.indexOf(navTab())+(dx<0?1:-1);if(n<0||n>=o.length)return;haptic();go(o[n],1)},{passive:true});
   /* pull the launcher back down into the dock */
   const la=$('#launch');let ld=null;
   la.addEventListener('touchstart',e=>{ld=L.open?{x:e.touches[0].clientX,y:e.touches[0].clientY,h0:lHeight(L.full?2:1),top:$('#linner').scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}:null},{passive:true});
@@ -1115,7 +1117,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='lo
 /* ================= boot ================= */
 </script>
 <script>/* the version in the address lets the service worker keep these files and serve them instantly; a new version asks for new addresses */
-['train','home','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','settings','report','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
+['train','home','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','settings','report','groups','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
 <script>
 /* iOS can hand a Home Screen app a page that is shorter than the screen, leaving a dark strip under the dock. Measure the
    shortfall and stretch the page by that much. iOS changes the page height at moments that fire no resize event (coming back
