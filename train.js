@@ -5,7 +5,7 @@
       Ticking an empty set takes the suggestion.
    W2 swipe a set left to delete it (with Undo); tap the set number for a type menu.
    W5 Finish asks only when sets are unticked, then shows one summary sheet.
-   W4 trial: a small rest pill (time and Skip) that opens to −15 / +15, against the full-width bar. */
+   W4 the rest timer is a small pill (time and Skip, index.html); tapping the time opens −15 / +15. */
 
 (()=>{const st=document.createElement('style');st.textContent=`
 .btn.two{flex-direction:column;gap:1px;min-height:64px;padding:10px 20px;line-height:1.2}.btn.two small{font-size:13px;font-weight:600;opacity:.7}
@@ -23,14 +23,7 @@
 .sets .h{white-space:nowrap}
 /* W3: a suggestion must never look like a logged number: dimmer and lighter than what you type */
 .sets input::placeholder{color:rgb(245 247 252 / .42);font-weight:600}
-.tymenu .on-mark{color:var(--ink);font-weight:800}
-/* W4 trial: rest pill */
-html.restpill #rest{left:auto;right:16px;transform:none;width:auto;padding:6px 6px 6px 16px;gap:8px;cursor:pointer}
-html.restpill #rest>.small,html.restpill #rest>span[style]{display:none}
-html.restpill #rest .t{font-size:20px;min-width:0}
-html.restpill #rest [data-a="rest-adj"]{display:none}
-html.restpill #rest.open [data-a="rest-adj"]{display:inline-flex}
-html.restpill #rest .btn.sm{min-height:40px;padding:0 14px}`;document.head.appendChild(st)})();
+.tymenu .on-mark{color:var(--ink);font-weight:800}`;document.head.appendChild(st)})();
 
 /* ---------- W3: the next set ----------
    Rep range as the Coach plans it: compound lifts 6 to 10, everything else 10 to 15. From last time's sets at the top weight:
@@ -122,7 +115,7 @@ function trainAction(a,v,b){const x=b&&b.dataset?+b.dataset.x:NaN,s=b&&b.dataset
   case 'add-set':{const e=S.active&&S.active.exercises[x];if(!e)return true;e.sets.push({w:null,r:null,done:false});save('active');render();return true}
   case 'finish':if(!S.active)return false;finishAsk();return true;
   case 'finish-drop':if(S.active)finish();return true;
-  case 'rest-open':if(document.documentElement.classList.contains('restpill'))b.classList.toggle('open');return true;
+  case 'rest-open':{const on=$('#rest').classList.toggle('open');b.setAttribute('aria-expanded',String(on));return true}
   }
   return false}
 
@@ -146,6 +139,5 @@ document.addEventListener('touchend',srowEnd);document.addEventListener('touchca
 /* the note in the ⋯ sheet saves on change (index.html); redraw the card behind so the note shows or hides */
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.i==='exnote'&&tab==='train'&&S.active)render()});
 
-/* W4 trial switch: ?w4=pill or localStorage apex.trial.w4=pill. Removed once Asher picks one. */
-{const p=new URLSearchParams(location.search).get('w4');let w4=p;try{if(p)localStorage.setItem('apex.trial.w4',p);else w4=localStorage.getItem('apex.trial.w4')}catch(e){}
-  if(w4==='pill')document.documentElement.classList.add('restpill');const r=document.getElementById('rest');if(r)r.dataset.a='rest-open'}
+/* W4: each new rest starts as the small pill */
+{const sr0=startRest;startRest=function(){const r=document.getElementById('rest');if(r&&!rest){r.classList.remove('open');const t=document.getElementById('restt');t&&t.setAttribute('aria-expanded','false')}return sr0.apply(this,arguments)}}

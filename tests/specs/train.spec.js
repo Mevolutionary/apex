@@ -115,3 +115,23 @@ test('W5 finish asks only when sets are unticked, then shows one short summary',
   await expect(app.locator('#sheet')).toHaveAttribute('data-kind', 'summary');
   expect(await app.evaluate(() => S.workouts.at(-1).exercises[0].sets)).toEqual([{ w: 60, r: 8 }]);
 });
+
+test('W4 the rest timer is a small pill: time and Skip, tap the time for −15 / +15', async ({ app }) => {
+  await app.evaluate(() => { go('train'); startWorkout(['bench']); startRest('bench'); });
+  const pill = app.locator('#rest');
+  await expect(pill).toBeVisible();
+  const box = await pill.boundingBox(), vw = await app.evaluate(() => innerWidth);
+  expect(box.width).toBeLessThan(vw * 0.6); // small, not full width
+  expect(box.x + box.width).toBeGreaterThan(vw - 40); // at the right
+  await expect(app.locator('#rest [data-a="rest-adj"]').first()).toBeHidden();
+  await app.locator('#restt').click();
+  await expect(app.locator('#restt')).toHaveAttribute('aria-expanded', 'true');
+  await expect(app.locator('#rest [data-a="rest-adj"][data-v="15"]')).toBeVisible();
+  const before = await app.evaluate(() => rest.end);
+  await app.locator('#rest [data-a="rest-adj"][data-v="15"]').click();
+  expect(await app.evaluate(() => rest.end) - before).toBe(15000);
+  await app.locator('#rest [data-a="rest-skip"]').click();
+  await expect(pill).toBeHidden();
+  await app.evaluate(() => startRest('bench')); // the next rest starts small again
+  await expect(app.locator('#rest [data-a="rest-adj"]').first()).toBeHidden();
+});
