@@ -13,7 +13,7 @@ module.exports = defineConfig({
     { name: 'iphone-webkit', use: { ...devices['iPhone 15'], browserName: 'webkit' } },
   ],
   webServer: {
-    command: `python3 -m http.server ${PORT} --bind 127.0.0.1`,
+    command: `python3 tests/serve.py ${PORT}`,
     cwd: '..',
     url: `http://localhost:${PORT}/index.html`,
     reuseExistingServer: true,

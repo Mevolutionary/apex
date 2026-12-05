@@ -47,8 +47,9 @@ function polishAction(a,v,b){const x=b&&b.dataset?+b.dataset.x:NaN;switch(a){
   case 'undo':undoRun();return true;
   /* A2: ticking a set updates only that row (and the time-left line) instead of redrawing the whole workout */
   case 'check':{if(tab!=='train'||!S.active||!b.closest||!b.closest('#view'))return false;const i=x,j=+b.dataset.s,e=S.active.exercises[i],st=e&&e.sets[j];if(!st)return false;
-    const p=prevFor(prevEx(e.exId),e.sets,j);
-    if(!st.done){if(st.w==null&&p)st.w=p.w;if(st.r==null&&p)st.r=p.r;if(!(st.r>0)){toast('Enter reps first.');return true}st.done=true;if(!e.ss)startRest(e.exId)}else st.done=false;
+    /* W3: an empty box takes the suggestion shown as its placeholder */
+    const p=typeof nextSet==='function'?nextSet(e,j):prevFor(prevEx(e.exId),e.sets,j);
+    if(!st.done){if(st.w==null&&p)st.w=p.w??null;if(st.r==null&&p)st.r=p.r??null;if(!(st.r>0)){toast('Enter reps first.');return true}st.done=true;if(!e.ss)startRest(e.exId)}else st.done=false;
     save('active');
     b.classList.toggle('on',st.done);b.setAttribute('aria-pressed',String(st.done));b.classList.remove('pop');if(st.done){void b.offsetWidth;b.classList.add('pop')}
     const wI=document.getElementById('w-'+i+'-'+j),rI=document.getElementById('r-'+i+'-'+j);

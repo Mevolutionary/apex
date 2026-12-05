@@ -31,10 +31,11 @@ test('log a workout from empty to finished', async ({ app, errors }) => {
   await act(app, 'add-set', null, '[data-x="0"]');
   expect(await app.evaluate(() => S.active.exercises[0].sets.length)).toBe(sets + 1);
   await act(app, 'finish');
-  // an unticked set may ask for confirmation first
-  const confirm = app.locator('#sheet [data-a="confirm"]');
-  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  // the unticked set asks first (W5), and finishing without it opens the summary
+  await expect(app.locator('#sheet [data-a="finish-drop"]')).toBeVisible();
+  await app.locator('#sheet [data-a="finish-drop"]').click();
   await expect.poll(() => app.evaluate(() => S.active)).toBeNull();
+  await expect(app.locator('#sheet')).toHaveAttribute('data-kind', 'summary');
 
   const w = await app.evaluate(() => S.workouts[S.workouts.length - 1]);
   expect(w.exercises[0].exId).toBe(exId);

@@ -126,6 +126,6 @@ function coachAction(a,v){switch(a){
   case 'coach-evidence':coachEvidence();break;
   case 'coach-why':coachWhy(v);break;
   case 'coach-start':{const d=coachPlan()[+v];if(!d)break;if(S.active){toast('Finish or discard your current workout first.');break}closeSheet();startWorkout(d.items.map(x=>x.id),d.name);
-    d.items.forEach((x,i)=>{const e=S.active.exercises[i];if(!e)return;while(e.sets.length<x.sets)e.sets.push({w:(e.sets[e.sets.length-1]||{}).w??null,r:null,done:false});e.sets.length=x.sets});save('active');render();break}
+    d.items.forEach((x,i)=>{const e=S.active.exercises[i];if(!e)return;while(e.sets.length<x.sets)e.sets.push({w:null,r:null,done:false});e.sets.length=x.sets});save('active');render();break}
   case 'coach-save':{const plan=coachPlan();S.routines=S.routines.filter(r=>!r.coach);plan.forEach(d=>S.routines.push({id:uidGen(),name:d.name,exIds:d.items.map(x=>x.id),coach:1}));save('settings');toast('Saved. Find them under Routines on the Train tab.');break}
   }}

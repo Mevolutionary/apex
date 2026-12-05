@@ -37,7 +37,7 @@ function say(text){if(!('speechSynthesis' in window))return;try{speechSynthesis.
 /* the next set still to do in the running workout: exercise name and what's in its boxes (or last time's numbers) */
 function nextSetText(){const a=S.active;if(!a)return'';
   for(const e of a.exercises){const j=e.sets.findIndex(s=>!s.done);if(j<0)continue;const s=e.sets[j],ex=exById(e.exId),u=unit()==='lb'?'pounds':'kilograms';
-    const w=s.w!=null&&s.w!==''?+disp(s.w):null,r=s.r||null;
+    const g=typeof nextSet==='function'?nextSet(e,j)||{}:{},w0=s.w!=null&&s.w!==''?s.w:g.w,w=w0!=null?+disp(w0):null,r=s.r||g.r||null;
     const load=ex.bw?(w?`plus ${w} ${u}`:'bodyweight'):(w!=null?`${w} ${u}`:'');
     return `Next: ${ex.name}${load?', '+load:''}${r?' for '+r:''}.`}
   return 'That was the last set. Finish when you are ready.'}

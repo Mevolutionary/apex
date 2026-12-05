@@ -684,33 +684,11 @@ function routineSheet(id){const r=S.routines.find(x=>x.id===id);if(!r)return;
 const SETT={w:['W','Warm-up'],d:['D','Drop set'],f:['F','To failure']},CARDIO=['Run','Walk','Cycle','Row','Stairs','Swim','Other'];
 function prevEx(exId){const l=S.workouts;for(let i=l.length-1;i>=0;i--){const e=l[i].exercises.find(x=>x.exId===exId);if(e)return e}return null}
 function prevFor(pe,sets,j){if(!pe)return null;const warm=sets[j].t==='w',k=sets.slice(0,j).filter(q=>(q.t==='w')===warm).length;return(warm?(pe.warm||[]):pe.sets)[k]||null}
-function exEntry(id){const pe=prevEx(id),work=pe&&pe.sets.length?pe.sets:[{},{},{}];return{exId:id,sets:((pe&&pe.warm)||[]).map(q=>({w:q.w??null,r:q.r??null,t:'w',done:false})).concat(work.map(q=>{const o={w:q.w??null,r:q.r??null,done:false};if(q.t==='d'||q.t==='f')o.t=q.t;return o}))}}
+/* W3: a new exercise gets as many sets as last time, empty; the boxes show the suggestion (train.js nextSet) as placeholders */
+function exEntry(id){const pe=prevEx(id),work=pe&&pe.sets.length?pe.sets:[{},{},{}];return{exId:id,sets:((pe&&pe.warm)||[]).map(()=>({w:null,r:null,t:'w',done:false})).concat(work.map(q=>{const o={w:null,r:null,done:false};if(q.t==='d'||q.t==='f')o.t=q.t;return o}))}}
 const restFor=exId=>{const o=(S.settings.exRest||{})[exId];return o==null?S.settings.rest:o},restLabel=exId=>{const o=(S.settings.exRest||{})[exId];return o==null?'default':o===0?'off':o+'s'};
 function prevSets(exId){const l=S.workouts;for(let i=l.length-1;i>=0;i--){const e=l[i].exercises.find(x=>x.exId===exId);if(e)return e.sets}return null}
-function train(){const a=S.active;if(!a){const last=S.workouts[S.workouts.length-1];
-  return `<div class="top"><h1>Train</h1><button class="btn sm" data-a="plates">Plate calculator</button></div>${demoBanner()}
-  <button class="btn primary block" data-a="start">Start empty workout</button>
-  ${last?`<button class="btn block" data-a="repeat">Repeat ${esc(last.name)} from ${niceDate(last.start)}</button>`:''}
-  <section class="glass card"><h2>Routines</h2>${S.routines.length?`<div class="list">${S.routines.map(r=>`<button class="row between" style="width:100%;text-align:left" data-a="routine" data-v="${r.id}"><span style="min-width:0"><span style="font-weight:600;display:block">${esc(r.name)}</span><span class="small muted">${r.exIds.length} exercise${r.exIds.length===1?'':'s'} · ${r.exIds.slice(0,3).map(x=>esc(exById(x).name)).join(', ')}${r.exIds.length>3?' and more':''}</span></span><span class="chip">View</span></button>`).join('')}</div>`:'<div class="muted small">Finish a workout and choose Save as routine to reuse it here.</div>'}</section>
-  ${typeof coachTrain==='function'?coachTrain():''}`}
-
-  return `<div class="top"><div style="min-width:0;flex:1"><input type="text" id="wname" data-i="wname" value="${esc(a.name)}" aria-label="Workout name" style="background:none;border:0;padding:0;font-family:var(--display);font-size:28px;font-weight:900;min-height:0"><div class="sub num" id="elapsed"></div><div class="small muted" id="estleft">${typeof estLeft==='function'?estLeft():''}</div></div><button class="btn sm" data-a="plates">Plates</button></div>
-  ${a.exercises.map((e,i)=>{const ex=exById(e.exId),pe=prevEx(e.exId),best=bestOf(S.workouts,e.exId),linked=i>0&&a.exercises[i-1].ss;let wn=0;
-    return `${linked?'<div class="sslink">Superset</div>':''}<section class="glass card ex ${e.ss||linked?'ss':''}" data-ex="${i}">${a.exercises.length>1?`<div class="exgrab" data-x="${i}" role="button" tabindex="0" aria-label="Reorder ${esc(ex.name)}: drag, or press the up and down arrow keys"><span></span></div>`:''}<div class="row between"><div><h3>${esc(ex.name)}</h3><div class="small muted">${typeof muscText==='function'?muscText(ex):ex.muscle}${ex.bw?' · bodyweight, enter added weight':''}</div></div><button class="btn sm danger" data-a="rm-ex" data-x="${i}">Remove</button></div>
-    <div class="exmeta"><button class="chip" data-a="ex-rest" data-x="${i}">Rest ${restLabel(e.exId)}</button><button class="chip" data-a="ex-swap" data-x="${i}">Swap</button><button class="chip" data-a="ex-warm" data-x="${i}">Warm-up</button>${i>0?`<button class="chip vh" data-a="ex-up" data-x="${i}" aria-label="Move ${esc(ex.name)} earlier">↑</button>`:''}${i<a.exercises.length-1?`<button class="chip vh" data-a="ex-down" data-x="${i}" aria-label="Move ${esc(ex.name)} later">↓</button>`:''}${i<a.exercises.length-1?`<button class="chip ${e.ss?'on':''}" data-a="ex-ss" data-x="${i}">Superset with next</button>`:''}</div>
-    <input type="text" class="exnote" data-i="exnote" data-v="${esc(e.exId)}" value="${esc((S.settings.exNotes||{})[e.exId]||'')}" placeholder="Note for this exercise (seat height, cues)" aria-label="Note for ${esc(ex.name)}" maxlength="140">
-    <div class="sets${typeof rirOn==='function'&&rirOn()?' rir':''}"><span class="h">Set</span><span class="h">${typeof rirOn==='function'&&rirOn()?'Last':'Last time'}</span><span class="h">${ex.bw?'+'+unit():unit()}</span><span class="h">Reps</span>${typeof rirOn==='function'&&rirOn()?'<span class="h">RIR</span>':''}<span class="h">Done</span>
-    ${e.sets.map((s,j)=>{const p=prevFor(pe,e.sets,j),isPr=s.t!=='w'&&s.done&&best&&score(ex,s)>best.sc+1e-6,lab=s.t?SETT[s.t][0]:++wn;if(s.t&&s.t!=='w')wn++;
-      return `<button class="n ${s.t?'t'+s.t:''}" data-a="set-type" data-x="${i}" data-s="${j}" aria-label="Set ${j+1}, ${s.t?SETT[s.t][1]:'normal set'}. Tap to change type">${isPr?'<span class="pr">PR</span>':lab}</button><span class="prev">${p?disp(p.w||0)+' × '+p.r:'—'}</span>
-      <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" step="any" id="w-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="w" value="${disp(s.w)}" placeholder="${p?disp(p.w||0):'0'}" aria-label="Weight, set ${j+1}"></span>
-      <span class="${s.done?'done':''}"><input type="number" inputmode="decimal" id="r-${i}-${j}" data-i="set" data-x="${i}" data-s="${j}" data-f="r" value="${s.r??''}" placeholder="${p?p.r:'0'}" aria-label="Reps, set ${j+1}"></span>${typeof rirCell==='function'?rirCell(s,i,j):''}
-      <div role="button" tabindex="0" class="check ${s.done?'on':''}" data-a="check" data-x="${i}" data-s="${j}" aria-label="Mark set ${j+1} done" aria-pressed="${!!s.done}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${HX}</div>${typeof dropRow==='function'?dropRow(s,i,j):''}`}).join('')}</div>
-    <div class="row" style="margin-top:12px"><button class="btn sm" style="flex:1" data-a="add-set" data-x="${i}">Add set</button>${e.sets.length>1?`<button class="btn sm" data-a="rm-set" data-x="${i}">Remove last</button>`:''}</div></section>`}).join('')}
-  ${(a.cardio||[]).length?`<section class="glass card"><h3 style="font-size:17px;font-weight:800">Cardio</h3><div class="list" style="margin-top:10px">${a.cardio.map((c,i)=>`<div class="row between"><span>${esc(c.type)} <span class="small muted">${c.mins} min${c.km?' · '+(S.settings.unit==='lb'?Math.round(c.km/1.609*10)/10+' mi':c.km+' km'):''}</span></span><button class="btn sm danger" data-a="cardio-rm" data-x="${i}">Remove</button></div>`).join('')}</div></section>`:''}
-  <div class="row"><button class="btn" style="flex:1" data-a="pick">Add exercise</button><button class="btn" style="flex:1" data-a="cardio">Add cardio</button></div>
-  <div class="small muted" style="text-align:center">Tap a set number to mark it as a warm-up, drop set or to failure. Warm-ups do not count towards PRs or volume.</div>
-  <div class="row"><button class="btn danger" style="flex:1" data-a="cancel">Discard</button><button class="btn primary" style="flex:2" data-a="finish">Finish workout</button></div>`}
-
+/* train() lives in train.js */
 let histShown=25;
 function histDetail(w){return `<div class="list">${w.exercises.map(e=>{const pr=(w.prs||[]).some(p=>p.exId===e.exId);return `<div class="tap" data-a="ex" data-v="${esc(e.exId)}"><div class="row between"><span style="font-weight:600">${esc(exById(e.exId).name)}</span>${pr?'<span class="pr">PR</span>':''}</div><div class="small muted num">${(e.warm||[]).length?'Warm-up '+e.warm.map(s=>disp(s.w||0)+' × '+s.r).join(', ')+'<br>':''}${e.sets.map(s=>disp(s.w||0)+' × '+s.r+(s.t?' '+SETT[s.t][0]:'')+(s.dr&&s.dr.length?' → '+s.dr.map(d=>disp(d.w||0)+' × '+d.r).join(' → '):'')).join('   ·   ')}</div></div>`}).join('')}${(w.cardio||[]).map(c=>`<div><div style="font-weight:600">${esc(c.type)}</div><div class="small muted num">${c.mins} min${c.km?' · '+(S.settings.unit==='lb'?Math.round(c.km/1.609*10)/10+' mi':c.km+' km'):''}</div></div>`).join('')}</div>
   ${isEmpty()?'':`<div class="row wrap" style="margin-top:14px;gap:8px"><button class="btn sm" style="padding:0 12px" data-a="summary" data-v="${w.id}">Summary</button><button class="btn sm" style="padding:0 12px" data-a="to-routine" data-v="${w.id}">Save routine</button><button class="btn sm danger" style="padding:0 12px" data-a="del-workout" data-v="${w.id}">Delete</button></div>`}`}
@@ -811,7 +789,8 @@ function compareSheet(){const ph=S.weights.filter(w=>w.p);if(ph.length<2)return;
   openSheet(`<h2>First and latest</h2><div class="row" style="align-items:flex-start">${fig(a)}${fig(b)}</div><p class="small" style="margin-top:12px">Change between them: ${(b.kg-a.kg>0?'+':'')+disp(b.kg-a.kg)} ${unit()}.</p>`,'photo');fillPhotos()}
 function saveWeigh(val,d,hasPhoto){const old=S.weights.find(w=>w.d===d),e={d,kg:Math.round(toKg(val)*100)/100};if(hasPhoto||(old&&old.p))e.p=1;S.weights=S.weights.filter(w=>w.d!==d);S.weights.push(e);S.weights.sort((a,b)=>a.d<b.d?-1:1);save('weights');render()}
 
-function render(){renderNav();const v=$('#view');v.classList.remove('enter','l','r');v.innerHTML=withTicks(({home,train,history,ranks,body,food,coach,studies,board:typeof boardScreen==='function'?boardScreen:home,progress:typeof progressScreen==='function'?progressScreen:home,ask:typeof askScreen==='function'?askScreen:home})[tab]());tick();if(tab==='body')fillPhotos()}
+function render(){renderNav();const v=$('#view');v.classList.remove('enter','l','r');/* a screen whose add-on failed to download shows a note instead of leaving the whole app blank */
+  const scr=window[{board:'boardScreen',progress:'progressScreen',ask:'askScreen'}[tab]||tab];v.innerHTML=withTicks(typeof scr==='function'?scr():'<section class="glass card muted">This part of Apex did not load. Check your connection, then close and reopen the app.</section>');tick();if(tab==='body')fillPhotos()}
 function go(t,swipe){const first=!$('#view').children.length,dk=dock().filter(id=>ITEMS[id].kind==='screen'),O=dk.includes(tab)&&dk.includes(t)?dk:SCREENS,ix=k=>O.indexOf(k),o=ix(tab),n=ix(t),v=$('#view'),dir=n>o?'r':n<o?'l':'';
   /* leave a copy of the old screen behind for a moment so it can fade and slide away while the new one arrives */
   try{if(v.cloneNode&&v.children&&v.children.length){document.querySelectorAll('.ghost').forEach(g=>g.remove());const g=v.cloneNode(true),top=v.scrollTop;g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.className='ghost '+dir+(swipe&&dir?' sw':'');g.setAttribute('aria-hidden','true');v.parentNode.appendChild(g);g.scrollTop=top;setTimeout(()=>g.remove(),swipe&&dir?330:180)}}catch(e){}
@@ -1058,7 +1037,7 @@ function initGestures(){const nav=$('#nav'),view=$('#view'),sh=$('#sheet');
   nav.addEventListener('touchend',endDrag);nav.addEventListener('touchcancel',endDrag);
   /* swipe left or right anywhere on a screen to move between docked screens */
   let sw=null;
-  view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.exgrab')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
+  view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.exgrab,.srow')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
   view.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
     const o=swipeOrder(),n=o.indexOf(tab)+(dx<0?1:-1);if(n<0||n>=o.length)return;haptic();go(o[n],1)},{passive:true});
   /* pull the launcher back down into the dock */
@@ -1094,7 +1073,7 @@ document.addEventListener('click',ev=>{if(Date.now()<ignoreTapsUntil){ev.prevent
   if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if((a==='open'||a==='launcher')&&b.closest('#nav')&&Date.now()-lastTabDrag<450)return;
   haptic();pushMode=(a==='info'||a==='ex'||a==='coach-evidence'||a==='coach-why')&&!!b.closest('#sheet');
-  if(typeof polishAction==='function'&&polishAction(a,b.dataset.v,b))return;
+  if(typeof trainAction==='function'&&trainAction(a,b.dataset.v,b))return;if(typeof polishAction==='function'&&polishAction(a,b.dataset.v,b))return;
   switch(a){
   case 'tab':go(v);break;
   case 'open':openItem(v);break;
@@ -1157,19 +1136,19 @@ document.addEventListener('click',ev=>{if(Date.now()<ignoreTapsUntil){ev.prevent
       {const k=norm(name).replace(/s$/,''),same=matchExercise(name)||(allEx().find(e=>norm(e.name).replace(/s$/,'')===k)||{}).id;if(same){addExercise(same);save('active');closeSheet();render();toast(exById(same).name+' is already in the list, so that one was added.');break}}
       const id='c_'+uidGen(),mus=typeof muscRead==='function'?muscRead():null;if(mus&&!mus.muscle){toast('Pick at least one muscle group.');break}S.custom.push(Object.assign({id,name,bw:$('#new-bw').checked},mus||{muscle:$('#new-muscle').value}));addExercise(id);save('settings','active');closeSheet();render();break}
   case 'rm-ex':S.active.exercises.splice(x,1);save('active');render();break;
-  case 'add-set':{const st=S.active.exercises[x].sets,l=st[st.length-1]||{};st.push({w:l.w??null,r:l.r??null,done:false});save('active');render();break}
+  case 'add-set':{const st=S.active.exercises[x].sets;st.push({w:null,r:null,done:false});save('active');render();break}
   case 'rm-set':S.active.exercises[x].sets.pop();save('active');render();break;
   case 'set-type':{const st=S.active.exercises[x].sets[s],order=[undefined,'w','d','f'],nx=order[(order.indexOf(st.t)+1)%4];if(nx)st.t=nx;else delete st.t;save('active');render();toast(nx?SETT[nx][1]+(nx==='w'?'. Not counted towards PRs or volume.':'.'):'Normal set.');break}
   case 'ex-rest':{const id=S.active.exercises[x].exId,opts=[null,60,90,120,180,240,0],m=S.settings.exRest=S.settings.exRest||{},cur=m[id]==null?null:m[id],nx=opts[(opts.indexOf(cur)+1)%opts.length];if(nx==null)delete m[id];else m[id]=nx;save('settings');render();break}
   case 'ex-ss':{const e=S.active.exercises[x];if(e.ss)delete e.ss;else e.ss=1;save('active');render();if(e.ss)toast('Linked. The rest timer starts after the second exercise.');break}
   case 'ex-swap':{const cur=exById(S.active.exercises[x].exId),used=new Set(S.active.exercises.map(e=>e.exId)),alts=allEx().filter(e=>e.muscle===cur.muscle&&!used.has(e.id));
-    openSheet(`<h2>Swap ${esc(cur.name)}</h2><p>Other ${esc(cur.muscle.toLowerCase())} exercises. Your sets are refilled from the last time you did the one you pick.</p><div class="list">${alts.length?alts.map(e=>`<button class="row between" style="width:100%;text-align:left" data-a="swap-to" data-x="${x}" data-v="${esc(e.id)}"><span style="font-weight:600">${esc(e.name)}</span><span class="small muted">${prevEx(e.id)?'done before':'new'}</span></button>`).join(''):'<div class="muted small">No other exercises for this muscle. Add a custom one from Add exercise.</div>'}</div>`,'swap');break}
+    openSheet(`<h2>Swap ${esc(cur.name)}</h2><p>Other ${esc(cur.muscle.toLowerCase())} exercises. Your sets follow the last time you did the one you pick.</p><div class="list">${alts.length?alts.map(e=>`<button class="row between" style="width:100%;text-align:left" data-a="swap-to" data-x="${x}" data-v="${esc(e.id)}"><span style="font-weight:600">${esc(e.name)}</span><span class="small muted">${prevEx(e.id)?'done before':'new'}</span></button>`).join(''):'<div class="muted small">No other exercises for this muscle. Add a custom one from Add exercise.</div>'}</div>`,'swap');break}
   case 'swap-to':{const old=S.active.exercises[x],ne=exEntry(v);if(old.ss)ne.ss=1;S.active.exercises[x]=ne;save('active');closeSheet();render();break}
   case 'cardio':cardioSheet();break;
   case 'cardio-type':cardioType=v;[...b.parentElement.children].forEach(q=>q.classList.toggle('on',q===b));break;
   case 'cardio-save':{const mins=Math.round(parseFloat($('#cd-mins').value)||0),d=parseFloat($('#cd-dist').value)||0;if(!(mins>0)){toast('Enter how many minutes.');break}const c={type:cardioType,mins};if(d>0)c.km=Math.round((S.settings.unit==='lb'?d*1.609:d)*100)/100;(S.active.cardio=S.active.cardio||[]).push(c);save('active');closeSheet();render();break}
   case 'cardio-rm':S.active.cardio.splice(x,1);save('active');render();break;
-  case 'check':{const e=S.active.exercises[x],st=e.sets[s],p=prevFor(prevEx(e.exId),e.sets,s);if(!st.done){if(st.w==null&&p)st.w=p.w;if(st.r==null&&p)st.r=p.r;if(!(st.r>0)){toast('Enter reps first.');break}st.done=true;if(!e.ss)startRest(e.exId)}else st.done=false;save('active');render();if(st.done){const c=document.querySelector(`[data-a="check"][data-x="${x}"][data-s="${s}"]`);c&&c.classList.add('pop')}break}
+  case 'check':{const e=S.active.exercises[x],st=e.sets[s],p=typeof nextSet==='function'?nextSet(e,s):prevFor(prevEx(e.exId),e.sets,s);if(!st.done){if(st.w==null&&p)st.w=p.w??null;if(st.r==null&&p)st.r=p.r??null;if(!(st.r>0)){toast('Enter reps first.');break}st.done=true;if(!e.ss)startRest(e.exId)}else st.done=false;save('active');render();if(st.done){const c=document.querySelector(`[data-a="check"][data-x="${x}"][data-s="${s}"]`);c&&c.classList.add('pop')}break}
   case 'finish':finish();break;
   case 'cancel':confirmSheet('Discard this workout?','Nothing from this session will be saved.','Discard',()=>{S.active=null;stopRest();save('active');render()});break;
   case 'expand':{expanded=expanded===v?null:v;document.querySelectorAll('.hist.open').forEach(s=>{s.classList.remove('open');const eb=s.querySelector('[data-a=expand]');eb&&eb.setAttribute('aria-expanded','false')});
@@ -1202,7 +1181,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='lo
 /* ================= boot ================= */
 </script>
 <script>/* the version in the address lets the service worker keep these files and serve them instantly; a new version asks for new addresses */
-['nutrition','afcd','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
+['train','nutrition','afcd','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
 <script>
 /* iOS can hand a Home Screen app a page that is shorter than the screen, leaving a dark strip under the dock. Measure the
    shortfall and stretch the page by that much. iOS changes the page height at moments that fire no resize event (coming back
