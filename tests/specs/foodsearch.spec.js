@@ -131,6 +131,7 @@ test('N4 typing hides the other tools; clearing brings the suggestions back', as
 // N5: a fake camera (a canvas stream) and a fake BarcodeDetector stand in for the phone's camera
 const fakeCamera = reads => `(() => {
   navigator.mediaDevices.getUserMedia = async () => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; c.getContext('2d').fillRect(0, 0, 64, 48); return c.captureStream(5) };
+  HTMLVideoElement.prototype.play = function () { return Promise.resolve() }; // real playback stalls when many test pages run at once
   let n = 0; window.BarcodeDetector = class { async detect() { return ++n >= ${reads} ? [{ rawValue: '9300633600000' }] : [] } };
   window.__hap = 0; haptic = () => { window.__hap++ }; window.__code = null; lookupCode = c => { window.__code = c };
 })()`;
@@ -161,4 +162,36 @@ test('N5 a barcode that is not in the database offers "Scan the label instead" f
   const primary = app.locator('#sheet .btn.primary');
   await expect(primary).toHaveCount(1);
   await expect(primary).toHaveText('Scan the label instead');
+});
+
+// N3: everyday serving units from AUSNUT 2023 food measures, grams one tap away
+test('N3 the amount screen offers everyday units and starts at a medium one', async ({ app }) => {
+  await app.evaluate(() => { go('food'); addSheet(); });
+  await search(app, 'banana cavendish raw');
+  await app.locator('#fd-res [data-a="fd-pick"]').first().click();
+  const chip = app.locator('#sheet [data-a="fd-amt"]', { hasText: '1 medium banana' });
+  await expect(chip).toBeVisible({ timeout: 5000 });
+  await expect(chip).toContainText('127 g');
+  await expect(app.locator('#fd-g')).toHaveValue('127'); // no usual amount, so it starts at the medium banana
+  await app.locator('#sheet [data-a="fd-amt"]', { hasText: '1 large banana' }).click();
+  await expect(app.locator('#fd-g')).toHaveValue('146'); // the grams are right there to change
+  await expect(app.locator('#sheet [data-a="fd-amt"][data-v="100"]')).toBeVisible(); // plain grams still offered
+});
+
+test('N3 a remembered AFCD food keeps its units; the usual amount still wins', async ({ app }) => {
+  await app.evaluate(async () => {
+    await afcdLoad(); const f = afcdData.find(x => /^Egg, chicken, whole, raw/.test(x.n)); remember(f);
+    go('food'); confirmSheet2(Object.assign({}, S.foods[0], { _g: 102 }), '');
+  });
+  await expect(app.locator('#sheet [data-a="fd-amt"]', { hasText: '1 egg' })).toBeVisible({ timeout: 5000 });
+  await expect(app.locator('#fd-g')).toHaveValue('102');
+});
+
+test('N3 the measures file is credited and cached for offline use', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..', '..');
+  expect(fs.existsSync(path.join(root, 'data', 'AUSNUT-LICENCE.md'))).toBe(true);
+  expect(fs.readFileSync(path.join(root, 'afcd.js'), 'utf8')).toContain('AUSNUT 2023');
+  expect(fs.readFileSync(path.join(root, 'sw.js'), 'utf8')).toContain('data/ausnut-measures.json?v=1');
+  const m = JSON.parse(fs.readFileSync(path.join(root, 'data', 'ausnut-measures.json'), 'utf8'));
+  expect(Object.keys(m).length).toBeGreaterThan(500);
 });

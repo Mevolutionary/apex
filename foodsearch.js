@@ -48,7 +48,7 @@ function fsWordScore(w,F){const st=fsStem(w);let best=0;
 function fsSpecText(s){return /\b(infant|infants|toddler|toddlers|babies|baby (food|foods|formula|milk|cereal|rice|puree|pouch|pouches|snack|snacks|rusks?|biscuits?)|(infant|baby|toddler|follow on|growing up) (formula|milk)|formula for|breast milk|human milk|milk human|human breast|pet food|pet treats?|dog food|dog treats?|for dogs|puppy|puppies|kitten|kittens|cat food|cat treats?|for cats|supplements?|multivitamins?|(vitamin [a-z0-9]+|fish oil|iron|zinc|magnesium|calcium) (tablets?|capsules?|gummies))\b/.test(s)||/\b\d+ ?\+? ?months?\b/.test(s)}
 const FS_SPEC_TAGS=/en:(baby-foods|baby-milks|infant|follow-on|growing-up-milk|pet-food|dog-food|cat-food|dietary-supplements|food-supplements|vitamins)/;
 const fsMeta=new WeakMap();   /* Open Food Facts extras per result: scans, completeness, categories */
-{const oi0=offItem;offItem=function(p){const it=oi0(p);if(it)fsMeta.set(it,{pop:+p.unique_scans_n||0,comp:Math.max(0,Math.min(1,+p.completeness||0)),cats:Array.isArray(p.categories_tags)?p.categories_tags.join(' '):''});return it}}
+{const oi0=offItem;offItem=function(p){const it=oi0(p);if(it&&p.serving_size&&it.serv)it.servTxt=String(p.serving_size).slice(0,40);if(it)fsMeta.set(it,{pop:+p.unique_scans_n||0,comp:Math.max(0,Math.min(1,+p.completeness||0)),cats:Array.isArray(p.categories_tags)?p.categories_tags.join(' '):''});return it}}
 const fsIsSpec=f=>{const F=fsWords(f),m=fsMeta.get(f);return fsSpecText(F.name+' '+F.bsquash)||!!(m&&FS_SPEC_TAGS.test(m.cats))};
 
 /* ---------- N1: one score ----------
@@ -149,3 +149,25 @@ function foodsearchAction(a,v,b){switch(a){
 .fs-plus{flex:none;font-size:24px;font-weight:600;background:var(--surface-2);color:var(--ink)}
 .fs-spec{margin-top:10px}
 #sheet.fs-on .fs-more{display:none}`;document.head.appendChild(st)})();
+
+/* ---------- N3: everyday serving units ----------
+   data/ausnut-measures.json: {AFCD public food key: [[measure, grams], ...]} from AUSNUT 2023 Food measures
+   (© Food Standards Australia New Zealand, CC BY 4.0; see data/AUSNUT-LICENCE.md). Loaded when Add food opens,
+   cached by the service worker. Chips show "1 medium banana · 127 g"; a tap puts the grams in the box, so grams stay one tap away. */
+let fsMeasures=null,fsMeasP=null;
+function fsMeasLoad(){return fsMeasP||(fsMeasP=fetch('data/ausnut-measures.json?v=1').then(r=>r.ok?r.json():null).then(j=>fsMeasures=j).catch(()=>{fsMeasP=null;return null}))}
+const FS_SIZE=/^(small|medium|large|regular|mini|thick|thin|extra large|jumbo|single serve)$/;
+function fsUnitLabel(l){const m=l.match(/^(.*?) \((.*)\)$/);if(m&&FS_SIZE.test(m[2]))return `1 ${m[2]} ${m[1]}`;return '1 '+l}
+function fsUnits(item){if(!fsMeasures)return[];let key=item.afcd;
+  if(!key&&item.b==='Australian average'&&typeof afcdData!=='undefined'&&afcdData){const f=afcdData.find(x=>x.n===item.n);key=f&&f.afcd}
+  return key&&fsMeasures[key]?fsMeasures[key].map(([l,g])=>[g,fsUnitLabel(l)]):[]}
+/* serving text from the packet ("2 biscuits (30 g)") when it says more than the grams */
+const fsServLabel=item=>item.servTxt&&/[a-z]{3,}/i.test(item.servTxt.replace(/\b(g|ml|grams?|serving|serve)\b/gi,''))?item.servTxt:null;
+function fsPatchAmount(item){const box=$('#sheet .hscroll');if(!box||nutItem!==item||box.dataset.units)return;box.dataset.units='1';
+  const sl=fsServLabel(item),sc=sl&&box.querySelector(`[data-a="fd-amt"][data-v="${item.serv}"]`);if(sc&&sc.firstChild&&sc.firstChild.nodeType===3)sc.firstChild.nodeValue=sl;
+  const u=fsUnits(item);if(!u.length)return;{const i=u.findIndex(x=>/ medium /.test(x[1]));if(i>0)u.unshift(u.splice(i,1)[0])} /* the medium one first */
+  box.insertAdjacentHTML('afterbegin',withTicks(u.map(([g,l])=>`<button class="chip" data-a="fd-amt" data-v="${g}">${esc(l)} · ${r0(g)} g</button>`).join('')));
+  /* no usual amount and no packet serving: start at the medium (or first) measure instead of 100 g */
+  if(!item._g&&!item.serv){const pick=u[0],gi=$('#fd-g');if(gi&&gi.value==='100'){gi.value=r0(pick[0]);totLine()}}}
+{const cs0=confirmSheet2;confirmSheet2=function(item,note){const r=cs0.apply(this,arguments);if(fsMeasures||!item.afcd&&item.b!=='Australian average')fsPatchAmount(item);else fsMeasLoad().then(()=>fsPatchAmount(item));return r}}
+{const as0=addSheet;addSheet=function(){const r=as0.apply(this,arguments);fsMeasLoad();return r}}

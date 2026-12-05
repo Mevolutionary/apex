@@ -165,7 +165,7 @@ async function runSearch(q){const box=$('#fd-res');if(!box)return;q=q.trim();if(
   if(!$('#fd-q')||$('#fd-q').value.trim()!==q)return;searchRes=res||[];
   box.innerHTML=(localRes.length?resRows(localRes,'l'):'')+(res===null?`<div class="tile small"><strong>The product database could not be reached.</strong><br>${localRes.length?'The results above are from your own and built-in foods. ':''}You can try again, scan the barcode, or type the numbers in.<div class="row" style="margin-top:10px"><button class="btn sm" data-a="fd-research">Try again</button><button class="btn sm" data-a="fd-quick">Quick add</button></div><div class="muted" style="margin-top:8px;overflow-wrap:anywhere">Details: ${esc(why)}</div></div>`
     :searchRes.length?resRows(searchRes,'s'):(localRes.length?'':'<div class="muted small">No matches. Try fewer words, scan the barcode, or use Quick add.</div>'))}
-const OFF_FIELDS='code,product_name,brands,nutriments,serving_quantity,countries_tags,unique_scans_n,completeness,categories_tags';
+const OFF_FIELDS='code,product_name,brands,nutriments,serving_quantity,countries_tags,unique_scans_n,completeness,categories_tags,serving_size';
 /* A23: identify Apex to Open Food Facts on every call (a browser can't set its own User-Agent), stay under
    their read limits (about 15 product reads and 10 searches a minute) and don't ask twice for the same thing. */
 const OFF_APP=()=>'&app_name=Apex&app_version='+encodeURIComponent(VERSION);
