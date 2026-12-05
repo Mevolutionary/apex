@@ -69,5 +69,34 @@ function weekCards(){const d=V(),ws=weekStart(),wk=d.workouts.filter(w=>w.start>
   <section class="glass card thermal"><h2>Sets per muscle this week</h2>${mlist.length?`<div class="bars">${mlist.map(([m,n])=>`<div class="barrow"><span>${m}</span><div class="track"><i style="width:${n/mmax*100}%"></i></div><span class="num" style="text-align:right">${n}</span></div>`).join('')}</div>`:'<div class="muted small">No sets logged yet this week.</div>'}</section>
   <section class="glass card"><h2>Recent records</h2>${prs.length?`<div class="list">${prs.map(p=>`<div class="row between tap" data-a="ex" data-v="${esc(p.exId)}"><div><div style="font-weight:600">${esc(exById(p.exId).name)}</div><div class="small muted">${p.type} · ${niceDate(p.at)}</div></div><div class="row"><span class="num" style="font-weight:800">${prVal(p)}</span><span class="pr">PR</span></div></div>`).join('')}</div>`:'<div class="muted small">Records appear here when you beat a previous best.</div>'}</section>`}
 
-function homeAction(a){if(a==='home-weigh'){go('body');setTimeout(()=>{const i=document.getElementById('bw-val');if(i){i.scrollIntoView({block:'center'});try{i.focus({preventScroll:true})}catch(e){}}},60);return true}return false}
-{const ta=trainAction;trainAction=function(a){return homeAction(a)||ta.apply(this,arguments)}}
+/* P4 one-tap weigh-in: a number pad sheet with the last weight filled in, so a steady weight is one tap on Save.
+   The first key replaces the filled-in number (like selected text); Delete steps back. Saves today's weigh-in, with Undo. */
+let wpV='',wpFresh=true;
+(()=>{const st=document.createElement('style');st.textContent=`
+.wp-disp{text-align:center;font-family:var(--display);font-size:60px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;margin-top:4px}
+.wp-disp small{font-size:22px;font-weight:700;color:var(--ink-2)}
+.wp-disp.fresh #wp-v{color:var(--ink-2)}
+.wp-note{text-align:center;font-size:14px;color:var(--ink-2);margin:2px 0 14px;min-height:1.3em}
+.wp-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.wp-pad>*{min-height:56px;border-radius:16px;background:var(--surface-2);font-size:26px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.wp-pad svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+`;document.head.appendChild(st)})();
+const wpRange=()=>unit()==='lb'?[44,880]:[20,400];
+function weighSheet(){const l=S.weights,last=l[l.length-1],today=ymd(Date.now());
+  wpV=last?disp(last.kg):'';wpFresh=!!last;
+  const note=!last?'Type your weight':last.d===today?`Already ${disp(last.kg)} ${unit()} today. Saving replaces it.`:last.d===ymd(Date.now()-DAY)?'Yesterday’s weight. Type to change it.':`Your last weight, ${daysAgo(last.d)}. Type to change it.`;
+  openSheet(`<h2>Weigh in</h2><div class="wp-disp${wpFresh?' fresh':''}" aria-live="polite" aria-atomic="true"><span id="wp-v">${wpV||'0'}</span> <small>${unit()}</small></div><div class="wp-note">${note}</div>
+    <div class="wp-pad">${['1','2','3','4','5','6','7','8','9','.','0','del'].map(k=>`<button data-a="wp-k" data-v="${k}" aria-label="${k==='del'?'Delete':k==='.'?'Decimal point':k}">${k==='del'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>':k}</button>`).join('')}</div>
+    <button class="btn primary block" data-a="wp-save" id="wp-save">${wpLabel()}</button>`,'weigh')}
+const wpLabel=()=>wpV&&parseFloat(wpV)>0?`Save ${wpV} ${unit()}`:'Save weigh-in';
+function wpKey(k){if(k==='del')wpV=wpFresh?'':wpV.slice(0,-1);
+  else{if(wpFresh)wpV='';if(k==='.'){if(wpV.includes('.'))return;if(!wpV)wpV='0'}else{const dot=wpV.indexOf('.');if(dot>=0&&wpV.length-dot>1)return;if(wpV==='0')wpV='';if(dot<0&&wpV.length>=3)return}wpV+=k}
+  wpFresh=false;const d=document.querySelector('#sheet .wp-disp'),v=document.getElementById('wp-v'),b=document.getElementById('wp-save');
+  if(d)d.classList.remove('fresh');if(v)v.textContent=wpV||'0';if(b)b.textContent=wpLabel()}
+function wpSave(){const val=parseFloat(wpV),[a,b]=wpRange();
+  if(!(val>=a&&val<=b)){toast(`Enter a weight between ${a} and ${b} ${unit()}.`);return}
+  const d=ymd(Date.now()),before=S.weights.find(w=>w.d===d);saveWeigh(val,d,false);closeSheet();
+  const msg=`Weigh-in saved: ${disp(toKg(val))} ${unit()}`;
+  if(typeof undoToast==='function')undoToast(msg,()=>{S.weights=S.weights.filter(w=>w.d!==d);if(before){S.weights.push(before);S.weights.sort((x,y)=>x.d<y.d?-1:1)}save('weights');render()});else toast(msg)}
+function homeAction(a,v){switch(a){case 'home-weigh':weighSheet();return true;case 'wp-k':wpKey(v);return true;case 'wp-save':wpSave();return true}return false}
+{const ta=trainAction;trainAction=function(a,v){return homeAction(a,v)||ta.apply(this,arguments)}}

@@ -680,15 +680,6 @@ function history(){const all=V().workouts.slice().reverse(),l=all.slice(0,histSh
   ${all.length>histShown?`<button class="btn block" data-a="hist-more">Show ${Math.min(25,all.length-histShown)} earlier workouts</button>`:''}`}
 
 /* ================= exercise insights ================= */
-function lineChart(pts){if(pts.length<2)return '<div class="muted small">Log this in two or more sessions to see a chart.</div>';
-  const W=320,H=150,px=8,py=16,t0=pts[0].t,t1=pts[pts.length-1].t,vals=pts.map(p=>p.v),lo=Math.min(...vals)*.97,hi=Math.max(...vals)*1.03||1;
-  const X=t=>px+(W-2*px)*((t-t0)/Math.max(1,t1-t0)),Y=v=>py+(H-2*py)*(1-(v-lo)/Math.max(.001,hi-lo));
-  const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' '),last=pts[pts.length-1],best=pts.reduce((a,b)=>b.v>a.v?b:a);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Estimated one-rep max over time"><defs><linearGradient id="el" x1="0" x2="1"><stop offset="0" stop-color="#7b6cff"/><stop offset="1" stop-color="#ff7a59"/></linearGradient><linearGradient id="ef" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a59" stop-opacity=".26"/><stop offset="1" stop-color="#7b6cff" stop-opacity="0"/></linearGradient></defs>
-  ${[0,.5,1].map(f=>`<line x1="${px}" x2="${W-px}" y1="${py+(H-2*py)*f}" y2="${py+(H-2*py)*f}" stroke="rgba(255,255,255,.1)"/><text x="${px}" y="${py+(H-2*py)*f-3}" font-size="9" fill="rgb(245 247 252 / .72)">${disp(hi-(hi-lo)*f)} ${unit()}</text>`).join('')}
-  <path d="${line} L${X(t1).toFixed(1)} ${H-py} L${X(t0).toFixed(1)} ${H-py} Z" fill="url(#ef)"/><path d="${line}" fill="none" stroke="url(#el)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="${X(best.t).toFixed(1)}" cy="${Y(best.v).toFixed(1)}" r="4" fill="#ffd166"/><circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="4.5" fill="#fff"/>${best!==last?`<text x="${Math.min(W-px,Math.max(px,X(best.t))).toFixed(1)}" y="${Math.max(9,Y(best.v)-8).toFixed(1)}" font-size="9" font-weight="700" text-anchor="${X(best.t)>W*.75?'end':X(best.t)<W*.25?'start':'middle'}" fill="#ffd166">Best ${disp(best.v)} ${unit()}</text>`:''}<text x="${(X(last.t)-7).toFixed(1)}" y="${Math.min(H-py-4,Y(last.v)+14).toFixed(1)}" font-size="9" font-weight="700" text-anchor="end" fill="#fff">${best===last?'Best and latest ':'Latest '}${disp(last.v)} ${unit()}</text>
-  <text x="${px}" y="${H-3}" font-size="9" fill="rgb(245 247 252 / .72)">${new Date(t0).toLocaleDateString(undefined,{month:'short',year:'2-digit'})}</text><text x="${W-px}" y="${H-3}" font-size="9" text-anchor="end" fill="rgb(245 247 252 / .72)">${new Date(t1).toLocaleDateString(undefined,{month:'short',year:'2-digit'})}</text></svg>`}
 function exSheet(id){const ex=exById(id),ses=[];
   for(const w of V().workouts){const sets=w.exercises.filter(x=>x.exId===id).flatMap(x=>x.sets);if(!sets.length)continue;let sc=0,top=sets[0],vol=0;for(const s of sets){const v=score(ex,s,w.start);if(v>sc){sc=v;top=s}vol+=(s.w||0)*(s.r||0)+dropVol(s)}ses.push({t:w.start,sc,top,vol,sets,prs:(w.prs||[]).filter(p=>p.exId===id)})}
   const u=unit(),r=STD[id]?rankFor(id):null,bw=bwNow();let body;
@@ -702,35 +693,16 @@ function exSheet(id){const ex=exById(id),ses=[];
     const rm=[1,3,5,8,10,12].map(n=>[n,all.filter(s=>(s.r||0)>=n&&(s.w||0)>0).reduce((a,s)=>Math.max(a,s.w),0)]).filter(x=>x[1]>0),prs=ses.flatMap(s=>s.prs.map(p=>({...p,t:s.t}))).reverse().slice(0,8);
     body=`<div class="grid3"><div class="tile"><b>${disp(best.sc)}</b><span>est. 1RM (${u})</span></div><div class="tile"><b>${disp(heavy.w||0)}</b><span>heaviest (${u})</span></div><div class="tile"><b>${reps.r}</b><span>most reps</span></div>
       <div class="tile"><b>${disp(volSet.w||0)}×${volSet.r}</b><span>biggest set</span></div><div class="tile"><b>${big(tot)}</b><span>${u} total</span></div><div class="tile"><b>${ses.length}</b><span>sessions</span></div></div>
-    <div class="tile"><div style="font-weight:800;margin-bottom:8px">Estimated 1RM over time <button class="info" data-a="info" data-v="ranks">How it is estimated</button></div>${lineChart(ses.map(s=>({t:s.t,v:s.sc})))}<div class="small muted" style="margin-top:6px">White dot is your latest session, gold is your best.</div></div>
+    <div class="tile"><div style="font-weight:800;margin-bottom:8px">Estimated 1RM over time <button class="info" data-a="info" data-v="ranks">How it is estimated</button></div>${lineChart(ses.map(s=>({t:s.t,v:s.sc})))}</div>
     <div class="tile"><div style="font-weight:800;margin-bottom:6px">What the numbers say</div>${ins.map(t=>`<div class="small" style="margin-top:4px">${t}</div>`).join('')}</div>
     ${rm.length?`<div class="tile"><div style="font-weight:800;margin-bottom:8px">Best weight by reps</div><div class="ladder">${rm.map(x=>`<span class="got" style="color:var(--ink)">${x[0]}+ reps · ${disp(x[1])} ${u}</span>`).join('')}</div></div>`:''}
     ${prs.length?`<div class="tile"><div style="font-weight:800;margin-bottom:4px">Records</div><div class="list">${prs.map(p=>`<div class="row between small"><span>${niceDate(p.t)} · ${p.type}</span><span class="num" style="font-weight:700">${prVal(p)}</span></div>`).join('')}</div></div>`:''}
     <div class="tile"><div style="font-weight:800;margin-bottom:4px">Recent sessions</div><div class="list">${ses.slice(-5).reverse().map(s=>`<div class="small"><div>${niceDate(s.t)}</div><div class="muted num">${s.sets.map(x=>disp(x.w||0)+' × '+x.r).join('   ·   ')}</div></div>`).join('')}</div></div>`}
-  const ladder=STD[id]?`<div class="tile"><div class="row" style="gap:12px;margin-bottom:10px">${emblem(r?r.tier:0,44)}<div><div class="num" style="font-weight:900;font-size:18px;color:${r?'var(--ink)':'var(--ink-3)'}">${r?TIERS[r.tier][0]:'Unranked'}</div><div class="small muted">${r?r.plain.toFixed(2)+'× bodyweight'+(r.nextKg?' · '+disp(r.nextKg-r.kg)+' '+u+' to '+TIERS[r.tier+1][0]:''):bw?'Log a set to get a rank':'Log your bodyweight to get a rank'}</div></div></div>
+  const ladder=STD[id]?`<div class="tile"><div class="row" style="gap:12px;margin-bottom:10px">${emblem(r?r.tier:0,44)}<div><div class="num" style="font-weight:900;font-size:18px;color:${r?'var(--ink)':'var(--ink-3)'}">${r?TIERS[r.tier][0]:'Unranked'}</div><div class="small muted">${r?r.plain.toFixed(2)+'× bodyweight':bw?'Log a set to get a rank':'Log your bodyweight to get a rank'}</div>${r&&typeof rankUpLine==='function'&&rankUpLine(id)?`<div class="small" style="margin-top:4px">${rankUpLine(id)}</div>`:''}</div></div>
     ${bw?`<div class="ladder">${thresholds(id).map((t,i)=>`<span class="${r&&r.tier>i?'got':''}">${r&&r.tier>i?'✓ ':''}${TIERS[i+1][0]} ${disp(t*bw)}</span>`).join('')}</div><div class="small muted" style="margin-top:8px">Estimated 1RM needed for each tier at ${disp(bw)} ${u} bodyweight.</div>`:''}</div>`:'';
   openSheet(`<h2 style="margin-bottom:2px">${esc(ex.name)}</h2><p class="small">${typeof muscText==='function'?muscText(ex):ex.muscle}${id.startsWith('c_')?' · <button class="linkbtn" data-a="musc-edit" data-v="'+esc(id)+'">Edit muscles</button>':''}${ses.length?' · first logged '+niceDate(ses[0].t):''}</p><div class="stack">${typeof cueTile==='function'?cueTile(id):''}${ladder}${body}</div>`,'ex')}
 
-function ranks(){const bw=bwNow(),o=overall();
-  return `<div class="top"><h1>Ranks</h1><button class="info" data-a="info" data-v="ranks">How ranks work</button></div>${demoBanner()}
-  ${!bw?'<div class="banner">Log your bodyweight on the Body tab. Ranks compare each lift to your bodyweight.</div>':''}
-  <section class="glass card"><div class="row" style="gap:16px">${emblem(o?o.tier:0,64)}<div><div class="small muted">Overall</div><div class="num" style="font-size:26px;font-weight:900">${o?TIERS[o.tier][0]:'Unranked'}</div><div class="small muted">At ${disp(bw)||'—'} ${unit()} bodyweight</div></div></div></section>
-  ${Object.keys(STD).map(id=>{const r=rankFor(id),ex=exById(id);
-    return `<section class="glass card tap" role="button" tabindex="0" data-a="ex" data-v="${id}"><div class="rankrow">${emblem(r?r.tier:0,52)}<div><div class="row between"><h3 style="font-size:16px;font-weight:800">${ex.name}</h3><span class="num" style="font-weight:800;color:${r?'var(--ink)':'var(--ink-3)'}">${r?TIERS[r.tier][0]:'Not logged'}</span></div>
-    ${r?`<div class="track" style="margin:8px 0 6px"><i style="width:${Math.round(r.prog*100)}%"></i></div><div class="small muted num">Est. 1RM ${disp(r.kg)} ${unit()} · ${r.plain.toFixed(2)}× bodyweight</div>${r.nextKg?`<div class="small muted num" style="margin-top:2px">${TIERS[r.tier+1][0]} at ${disp(r.nextKg)} ${unit()}</div>`:''}`:`<div class="small muted" style="margin-top:4px">Log a set to rank this lift.</div>`}</div></div></section>`}).join('')}
-  <section class="glass card"><h2>Tiers</h2><div class="tiers">${TIERS.map((t,i)=>`<span class="tierchip">${emblem(i,30)}${t[0]}</span>`).join('')}</div></section>`}
-
 function trend(list){let t=null;return list.map(w=>{t=t==null?w.kg:t+.1*(w.kg-t);return t})}
-function chart(list){const pts=list.slice(-90);if(pts.length<2)return '<div class="muted small">Add two or more weigh-ins to see your trend.</div>';
-  const tr=trend(list).slice(-90),W=320,H=150,px=8,py=14,t0=new Date(pts[0].d).getTime(),t1=new Date(pts[pts.length-1].d).getTime()||t0+1;
-  const vals=pts.map(p=>p.kg).concat(tr),lo=Math.min(...vals)-.3,hi=Math.max(...vals)+.3;
-  const X=d=>px+(W-2*px)*((new Date(d).getTime()-t0)/Math.max(1,t1-t0)),Y=v=>py+(H-2*py)*(1-(v-lo)/(hi-lo));
-  const line=tr.map((v,i)=>(i?'L':'M')+X(pts[i].d).toFixed(1)+' '+Y(v).toFixed(1)).join(' '),lx=X(pts[pts.length-1].d),ly=Y(tr[tr.length-1]);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight trend chart"><defs><linearGradient id="cl" x1="0" x2="1"><stop offset="0" stop-color="#7b6cff"/><stop offset="1" stop-color="#ff7a59"/></linearGradient><linearGradient id="cf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a59" stop-opacity=".28"/><stop offset="1" stop-color="#7b6cff" stop-opacity="0"/></linearGradient></defs>
-  ${[0,.5,1].map(f=>`<line x1="${px}" x2="${W-px}" y1="${py+(H-2*py)*f}" y2="${py+(H-2*py)*f}" stroke="rgba(255,255,255,.1)"/><text x="${px}" y="${py+(H-2*py)*f-3}" font-size="9" fill="rgb(245 247 252 / .72)">${disp(hi-(hi-lo)*f)} ${unit()}</text>`).join('')}
-  <path d="${line} L${lx.toFixed(1)} ${H-py} L${X(pts[0].d).toFixed(1)} ${H-py} Z" fill="url(#cf)"/>
-  ${pts.map(p=>`<circle cx="${X(p.d).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="1.8" fill="rgba(255,255,255,.45)"/>`).join('')}
-  <path d="${line}" fill="none" stroke="url(#cl)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="5" fill="#fff"/><text x="${(lx-8).toFixed(1)}" y="${(ly<py+22?ly+16:ly-9).toFixed(1)}" font-size="9" font-weight="700" text-anchor="end" fill="#fff">Trend ${disp(tr[tr.length-1])} ${unit()}</text><text x="${px}" y="${H-1}" font-size="9" fill="rgb(245 247 252 / .72)">${new Date(t0).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</text><text x="${W-px}" y="${H-1}" font-size="9" text-anchor="end" fill="rgb(245 247 252 / .72)">${new Date(t1).toLocaleDateString(undefined,{day:'numeric',month:'short'})} · dots are weigh-ins</text></svg>`}
 function body(){const l=V().weights,tr=trend(l),cur=l[l.length-1],tnow=tr[tr.length-1];
   const ago=n=>{if(!cur)return null;const cut=ymd(Date.now()-n*DAY);let idx=-1;for(let i=0;i<l.length;i++)if(l[i].d<=cut)idx=i;return idx<0?null:tnow-tr[idx]};
   const ch=v=>v==null?'—':(v>0?'+':'')+disp(v)+' '+unit();
@@ -973,7 +945,7 @@ function initGestures(){const nav=$('#nav'),view=$('#view'),sh=$('#sheet');
   nav.addEventListener('touchend',endDrag);nav.addEventListener('touchcancel',endDrag);
   /* swipe left or right anywhere on a screen to move between docked screens */
   let sw=null;
-  view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.stchips,.seg,.exgrab,.srow')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
+  view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.stchips,.seg,.exgrab,.srow,.chw')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
   view.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
     const o=swipeOrder(),n=o.indexOf(navTab())+(dx<0?1:-1);if(n<0||n>=o.length)return;haptic();go(o[n],1)},{passive:true});
   /* pull the launcher back down into the dock */
@@ -986,7 +958,7 @@ function initGestures(){const nav=$('#nav'),view=$('#view'),sh=$('#sheet');
   la.addEventListener('touchend',endL);la.addEventListener('touchcancel',endL);
   /* sheets: pull up for full screen, pull down to shrink or dismiss */
   let sd=null;
-  sh.addEventListener('touchstart',e=>{sheetStop();sd=e.target.closest('input:not(.hx),select')?null:{x:e.touches[0].clientX,y:e.touches[0].clientY,h0:SH.full?SH.hMax:SH.hN,top:sh.scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}},{passive:true});
+  sh.addEventListener('touchstart',e=>{sheetStop();sd=e.target.closest('input:not(.hx),select,.chw')?null:{x:e.touches[0].clientX,y:e.touches[0].clientY,h0:SH.full?SH.hMax:SH.hN,top:sh.scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}},{passive:true});
   sh.addEventListener('touchmove',e=>{if(!sd)return;const cy=e.touches[0].clientY,now=Date.now(),dy=cy-sd.y;if(now>sd.lt){sd.v=sd.v*.4+(cy-sd.ly)/(now-sd.lt)*.6;sd.ly=cy;sd.lt=now}
     if(!sd.on){if(Math.abs(dy)<8&&Math.abs(e.touches[0].clientX-sd.x)<8)return;if(Math.abs(e.touches[0].clientX-sd.x)>Math.abs(dy)){sd=null;return} /* V5: sideways belongs to scrollers inside the sheet */const up=dy<0;if((up&&(SH.full||!SH.canFull))||(!up&&!sd.top)){sd=null;return}sd.on=true}
     e.preventDefault();sd.dy=dy;const hh=sd.h0-dy;sh.style.transition='none';sh.classList.add('dragging');sh.style.setProperty('--p',SH.hMax>SH.hN?Math.max(0,Math.min(1,(hh-SH.hN)/(SH.hMax-SH.hN))).toFixed(3):'0');
@@ -1117,7 +1089,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='lo
 /* ================= boot ================= */
 </script>
 <script>/* the version in the address lets the service worker keep these files and serve them instantly; a new version asks for new addresses */
-['train','home','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','settings','report','groups','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
+['charts','ranks','train','home','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','settings','report','secure','groups','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
 <script>
 /* iOS can hand a Home Screen app a page that is shorter than the screen, leaving a dark strip under the dock. Measure the
    shortfall and stretch the page by that much. iOS changes the page height at moments that fire no resize event (coming back
