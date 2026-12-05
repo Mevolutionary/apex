@@ -135,7 +135,7 @@ function spResults(q){const words=spNorm(q).split(' ').filter(Boolean),box=docum
     sec.classList.toggle('sp-off',!n);any+=n});
   if(!any)box.insertAdjacentHTML('beforeend',`<div class="sp-none">No settings match “${esc(q.trim())}”.</div>`)}
 function spRoot(){const r=document.getElementById('sp-root');const top=r.scrollTop;
-  r.innerHTML=`<div class="sp-bar"><span></span><button data-a="sp-close">Done</button></div><h1 class="sp-title">Settings</h1>
+  r.innerHTML=`<div class="sp-bar"><button data-a="sp-close" aria-label="Back to ${esc(spFrom())}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(spFrom())}</button><span></span></div><h1 class="sp-title">Settings</h1>
   <label class="sp-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sp-q" type="search" placeholder="Search settings" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Search settings" value="${esc(SP.q)}">${SP.q?'<button class="sp-x" data-a="sp-clear" aria-label="Clear search">✕</button>':''}</label>
   <div id="sp-body"></div>`;spBody();r.scrollTop=top}
 function spBody(){const box=document.getElementById('sp-body');if(!box)return;if(SP.q.trim())spResults(SP.q);else box.innerHTML=spList()}
@@ -148,6 +148,8 @@ const spCalm=()=>document.documentElement.classList.contains('calm');
 function spSlide(el,x,anim,done,out){const pg=spEl();pg.classList.toggle('anim',!!anim);pg.classList.toggle('out',!!out);el.style.transform=x?`translateX(${x}px)`:'';
   const root=document.getElementById('sp-root');if(el.id==='sp-det')root.style.transform=x>=innerWidth?'':`translateX(${-(Math.min(innerWidth,pg.clientWidth)-x)*.3}px)`;
   clearTimeout(spSlide.t);if(done){if(anim&&!spCalm())spSlide.t=setTimeout(done,out?230:290);else done()}}
+/* the back button on the main Settings page names the screen it returns to, as iPhone apps do */
+const spFrom=()=>(ITEMS[typeof navTab==='function'?navTab():tab]||ITEMS.home).label;
 function settingsSheet(g){g=SP_OLD[g]||g;const pg=spEl(),W=pg.clientWidth||innerWidth;if(typeof launcherClose==='function')launcherClose();closeSheet();
   const was=SP.open;SP.open=true;if(!was){SP.q='';spRoot();pg.classList.add('on');pg.style.transform=`translateX(${W}px)`;void pg.offsetWidth;spSlide(pg,0,true,()=>{pg.classList.remove('anim')})}
   else spRoot();
