@@ -55,6 +55,18 @@ service cloud.firestore {
         && (!('lifts' in request.resource.data) || (request.resource.data.lifts is map && request.resource.data.lifts.size() <= 12));
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    // Problem reports (Settings > Report a problem): a note, the screen, the app version and the kind of device, nothing else.
+    // Friends can send one; only the owner can read or delete them (debug menu > Problem reports).
+    match /reports/{id} {
+      allow create: if (owner() || invited())
+        && request.resource.data.keys().hasOnly(['screen','v','note','at','device'])
+        && request.resource.data.note is string && request.resource.data.note.size() >= 1 && request.resource.data.note.size() <= 1000
+        && request.resource.data.screen is string && request.resource.data.screen.size() <= 40
+        && request.resource.data.v is string && request.resource.data.v.size() <= 12
+        && request.resource.data.at is number
+        && (!('device' in request.resource.data) || (request.resource.data.device is string && request.resource.data.device.size() <= 40));
+      allow read, delete: if owner();
+    }
   }
 }
 ```

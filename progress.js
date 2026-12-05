@@ -77,7 +77,7 @@ function recapCard(){const [from,to,label]=recapRange(),ws=S.workouts.filter(w=>
   ${wd!=null?`<div class="tile small">Bodyweight ${Math.abs(wd)<.05?'held steady':(wd>0?'went up ':'came down ')+disp(Math.abs(wd))+' '+unit()} across ${wt.length} weigh-ins.</div>`:''}</div>`:`<div class="muted small">Nothing logged in ${label} yet.</div>`}</section>`}
 const lbOrKg=kg=>S.settings.unit==='lb'?kg*LB:kg;
 
-function progressScreen(){if(isEmpty())return `<div class="top"><h1>Progress</h1></div><section class="glass card"><h2>Nothing to show yet</h2><p class="muted" style="margin:0">Log your first workout and this screen fills in with a map of the muscles you have trained this week, your awards, and a monthly recap.</p></section>`;
+function progressScreen(){if(isEmpty())return `<div class="top"><h1>Progress</h1></div><section class="glass card"><h2>Nothing to show yet</h2><p class="muted" style="margin:0">Log your first workout and this screen fills in with a map of the muscles you have trained this week, your awards, and a monthly recap.</p><button class="btn primary block" style="margin-top:14px" data-a="start">Start a workout</button></section>`;
   const stk=streak(S.workouts);
   return `<div class="top"><h1>Progress</h1><span class="sub">${stk?stk+' week'+(stk===1?'':'s')+' in a row':''}</span></div>${muscleMap()}${awardsCard()}${recapCard()}`}
 

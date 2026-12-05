@@ -31,12 +31,13 @@ function andBack(){
   const wl=document.getElementById('welcome');if(wl&&wl.classList.contains('on')){const sk=wl.querySelector('[data-a="wl-back"]');if(sk){sk.click();return true}const x=wl.querySelector('[data-a="wl-skip"]');if(x){x.click();return true}}
   const sc=document.getElementById('scrim');if(sc&&sc.classList.contains('on')&&!sc.classList.contains('closing')){dismissSheet();return true}
   if(typeof L!=='undefined'&&(L.open||L.p>0)){launcherClose();return true}
+  if(typeof spBack==='function'&&spBack())return true;   /* the Settings page: a group goes back to the list, then it closes */
   while(andTrail.length&&andTrail[andTrail.length-1]===tab)andTrail.pop();
   if(andTrail.length){andBackGo=true;go(andTrail.pop());andBackGo=false;return true}
   if(tab!=='home'){andBackGo=true;go('home');andBackGo=false;return true}
   return false}
 /* is there anything left for Back to do before leaving the app? */
-const andNeeds=()=>tab!=='home'||andTrail.some(t=>t!==tab)||(typeof L!=='undefined'&&L.open)||document.getElementById('scrim').classList.contains('on');
+const andNeeds=()=>tab!=='home'||(typeof spIsOpen==='function'&&spIsOpen())||andTrail.some(t=>t!==tab)||(typeof L!=='undefined'&&L.open)||document.getElementById('scrim').classList.contains('on');
 addEventListener('popstate',()=>{if(!androidMode()||!andArmed)return;andArmed=false;if(andBack()&&andNeeds())andArm()});
 /* re-arm whenever there is something to go back to again */
 {const g0=go;go=function(t){const from=tab,r=g0.apply(this,arguments);if(!andBackGo&&from&&from!==tab){andTrail.push(from);if(andTrail.length>20)andTrail.shift()}if(tab!=='home'||andTrail.length)andArm();return r}}

@@ -65,5 +65,25 @@ Follow these rules in every UI change to Apex. These rules are a guide. If one m
 - Mobile polish: `touch-action: manipulation`, `-webkit-tap-highlight-color: transparent`, `overscroll-behavior: contain` on sheets.
 - Headings use `text-wrap: balance`; paragraphs use `text-wrap: pretty`.
 
+## Gesture map (V5)
+Every drag in Apex, who owns it, and how clashes are settled. A new gesture gets a row here before it ships; nothing claims a direction another row already owns in the same place.
+
+| Gesture | Where | Direction | Owner and rule |
+|---|---|---|---|
+| Page swipe | anywhere on a screen (`#view`) | left / right, 70px+, at least 1.8× more sideways than up or down | Moves between docked screens. Never starts on an input, select, horizontal scroller (`.phstrip`, `.hscroll`, `.stchips`, `.seg`), set row (`.srow`) or reorder handle (`.exgrab`), or within 28px of an edge on Android. |
+| Vertical scroll | screens, sheets, Settings, launcher | up / down | Native scrolling. Wins whenever the finger moves more up or down than sideways. |
+| Horizontal scrollers | chip rows, photo strip, wide segmented controls | left / right | Native scrolling. Page swipe skips them; a sheet or launcher drag gives up as soon as the finger moves more sideways than vertically. |
+| Sheet drag | `#sheet` | pull up for full screen, down to shrink or close | Only when the sheet is scrolled to the top (down) or not yet full (up). Inputs never start it. Lets go if the finger moves more sideways than up or down. |
+| Row swipe | set rows in a workout (`.srow`) | left, 10px+ and 1.2× more sideways | Deletes the set past 40%, with Undo. Rows own sideways swipes, so the page swipe never starts on them. Off within Android's edge zone. |
+| Reorder drag | the handle above each exercise card (`.exgrab`) | up / down | Moves the card. `touch-action:none` on the handle; page swipe skips it. |
+| Dock scrub | along the dock (`#nav`) | left / right | The highlight follows the finger; the screen under it shows straight away; a tool opens on release. |
+| Launcher swipe-up | up from the dock | up | Opens all features (past 22%), full screen on a longer pull. Pull down inside the launcher to close; lets go if the finger moves more sideways. |
+| Dock edit drag | the dock row inside the launcher (`#dockrow`) | left / right | Reorders dock items. Stops its touches reaching the launcher drag. |
+| Settings back | Settings page (`#setpage`), first 28px from the left | right | Goes from a group back to the list, then closes Settings, past 40% or on a flick. Not on Android, where the edge belongs to the system. |
+| Welcome guide | the welcome pages | left / right | Next and previous page; nothing else is under it. |
+| Android edge Back | 28px at the left and right edges, Android only | in from the edge | Belongs to Android. Back closes the top thing first: lock, welcome guide, sheet, launcher, Settings group, Settings, then goes back through screens, then leaves from Home. |
+
+Known limit: in Safari (not the Home Screen app) a swipe from the very left edge can be Safari's own Back. The Home Screen app has no such gesture, which is one more reason the welcome guide asks people to install Apex.
+
 ## Proposed additions
 _(Waiting for Asher's approval — do not apply until moved above.)_

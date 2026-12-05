@@ -513,7 +513,7 @@ function loginSheet(){openSheet(`<h2>Sign in to keep your training</h2><p>Right 
   <div class="row"><button class="btn" style="flex:1" data-a="signup">Create account</button><button class="btn primary" style="flex:1" data-a="signin">Sign in</button></div><div class="row between"><button class="info" data-a="forgot">Forgot password</button><button class="info" data-a="close">Not now</button></div></div>`,'login')}
 function maybeAskLogin(){try{if(localStorage.getItem(LS+'.loginAsked'))return;localStorage.setItem(LS+'.loginAsked','1')}catch(e){return}
   setTimeout(()=>{if(cloudState==='signedout'&&!S.active&&!$('#scrim').classList.contains('on')&&!L.open)loginSheet()},1400)}
-function refreshSettings(){if($('#scrim').classList.contains('on')&&$('#sheet').dataset.kind==='settings')settingsSheet()}
+function refreshSettings(){if(typeof spRefresh==='function')spRefresh()}
 const AUTHMSG={'auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.','auth/requires-recent-login':'Sign out, sign back in, then try again.','auth/invalid-credential':'Wrong email or password.','auth/wrong-password':'Wrong email or password.','auth/user-not-found':'No account with that email. Use Create account.','auth/email-already-in-use':'That email already has an account. Use Sign in.','auth/weak-password':'Use a password of at least 6 characters.','auth/invalid-email':'That email address does not look right.','auth/network-request-failed':'No connection. Try again when you are online.','auth/operation-not-allowed':'Email sign-in is not switched on in your Firebase project yet.'};
 async function authGo(create){const em=$('#au-email').value.trim(),pw=$('#au-pass').value;if(!em||!pw){toast('Enter your email and a password.');return}
   if(create){if(pw.length<8){toast('Choose a password of at least 8 characters.');return}const tk=$('#au-terms');if(tk&&!tk.classList.contains('on')){toast('Tick the box to agree to the terms of use first.');return}}
@@ -645,33 +645,13 @@ function launcherSet(q,anim){q=Math.max(0,Math.min(2,q));L.p=q;const p=Math.min(
 function launcherOpen(full){if(L.p===0){dockEdit=false;launcherRender();launcherSet(0,false);void $('#launch').offsetHeight}L.open=true;L.full=!!full&&L.HF-L.H>24;launcherSet(L.full?2:1,true)}
 function launcherClose(){if(!L.open&&L.p===0)return;L.open=false;L.full=false;launcherSet(0,true)}
 function launcherRefresh(){launcherRender();launcherSet(L.full?2:1,true)}
-const demoBanner=()=>isEmpty()?`<div class="banner">You are looking at example data so you can see how each screen works. It disappears as soon as you log your first workout or weigh-in.</div>`:'';
+/* F2: with no data yet, screens show marked examples; the banner says so and, where the screen has no start of its own, offers the one step that fills it */
+const DEMO_GO={history:['start','Start your first workout',1],ranks:['start','Start your first workout',1],body:['home-weigh','Log your first weigh-in',0]};
+const demoBanner=()=>{if(!isEmpty())return '';const g=DEMO_GO[tab];return `<div class="banner">You are looking at example data so you can see how each screen works. It disappears as soon as you log your first workout or weigh-in.${g?`<button class="btn ${g[2]?'primary ':''}block" style="margin-top:12px" data-a="${g[0]}">${g[1]}</button>`:''}</div>`};
 function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
 function streak(list){let ws=weekStart(),n=0;const has=s=>list.some(w=>w.start>=s&&w.start<s+7*DAY);if(!has(ws))ws-=7*DAY;while(has(ws)){n++;ws-=7*DAY}return n}
 
-function home(){const d=V(),ws=weekStart(),wk=d.workouts.filter(w=>w.start>=ws),o=overall();
-  const mus={};for(const w of wk)for(const e of w.exercises){const m=exById(e.exId).muscle;mus[m]=(mus[m]||0)+e.sets.length}
-  const mlist=Object.entries(mus).sort((a,b)=>b[1]-a[1]),mmax=Math.max(1,...mlist.map(m=>m[1]));
-  const prs=[];for(const w of d.workouts.slice().reverse())for(const p of w.prs||[]){if(prs.length<5)prs.push({...p,at:w.start})}
-  return `<div class="top"><div><div class="sub">${new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}</div><h1>Apex</h1></div>
-    <button class="iconbtn glass" data-a="settings" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
-  ${demoBanner()}
-  ${cloudState==='signedout'?`<button class="btn block" data-a="login">Sign in to sync and back up your training</button>`:cloudState==='blocked'?`<button class="btn block" data-a="settings-account">Finish setting up sync</button>`:''}
-  <section class="glass card hero tap" data-a="tab" data-v="ranks"><div class="row" style="gap:16px">${o?emblem(o.tier,76):emblem(0,76)}<div style="flex:1;min-width:0">
-    <div class="small muted">Overall rank <button class="info" data-a="info" data-v="ranks">How ranks work</button></div>
-    <div class="num" style="font-size:30px;font-weight:900;line-height:1.1">${o?TIERS[o.tier][0]:'Unranked'}</div>
-    ${o?(o.tier<6?`<div class="track" style="margin-top:8px"><i style="width:${Math.round(o.prog*100)}%"></i></div><div class="small muted" style="margin-top:6px">${Math.round(o.prog*100)}% of the way to ${TIERS[o.tier+1][0]}, from ${o.count} ranked lift${o.count>1?'s':''}</div>`:'<div class="small muted">Top tier reached</div>'):'<div class="small muted">Log your bodyweight and a ranked lift to get a rank.</div>'}
-  </div></div></section>
-  ${typeof coachHome==='function'?coachHome():''}
-  ${typeof nutHome==='function'?nutHome():''}
-  <button class="btn primary block" data-a="${S.active?'tab':'start'}" data-v="train">${S.active?'Continue workout':'Start workout'}</button>
-  <section class="glass card"><h2>This week</h2><div class="grid3">
-    <div class="tile"><b>${wk.length}</b><span>workouts</span></div>
-    <div class="tile"><b>${wk.reduce((a,w)=>a+setCount(w),0)}</b><span>sets</span></div>
-    <div class="tile"><b>${big(wk.reduce((a,w)=>a+volume(w),0))}</b><span>${unit()} lifted</span></div></div>
-    <div class="small muted" style="margin-top:12px">${streak(d.workouts)} week${streak(d.workouts)===1?'':'s'} in a row with at least one workout</div></section>
-  <section class="glass card thermal"><h2>Sets per muscle this week</h2>${mlist.length?`<div class="bars">${mlist.map(([m,n])=>`<div class="barrow"><span>${m}</span><div class="track"><i style="width:${n/mmax*100}%"></i></div><span class="num" style="text-align:right">${n}</span></div>`).join('')}</div>`:'<div class="muted small">No sets logged yet this week.</div>'}</section>
-  <section class="glass card"><h2>Recent records</h2>${prs.length?`<div class="list">${prs.map(p=>`<div class="row between tap" data-a="ex" data-v="${esc(p.exId)}"><div><div style="font-weight:600">${esc(exById(p.exId).name)}</div><div class="small muted">${p.type} · ${niceDate(p.at)}</div></div><div class="row"><span class="num" style="font-weight:800">${prVal(p)}</span><span class="pr">PR</span></div></div>`).join('')}</div>`:'<div class="muted small">Records appear here when you beat a previous best.</div>'}</section>`}
+/* Home is home.js (V4); its old weekly cards are weekCards() there, shown on Body. */
 
 /* A routine opened from the Train tab: everything in it, what you did last time, and the choice to start. */
 function routineSheet(id){const r=S.routines.find(x=>x.id===id);if(!r)return;
@@ -759,6 +739,7 @@ function body(){const l=V().weights,tr=trend(l),cur=l[l.length-1],tnow=tr[tr.len
   <section class="glass card"><h2>Log a weigh-in</h2><div class="row" style="align-items:flex-end"><label class="f" style="flex:1">Weight (${unit()})<input type="number" inputmode="decimal" step="any" id="bw-val" placeholder="${cur?disp(cur.kg):'0'}"></label><label class="f" style="flex:1">Date<input type="date" id="bw-date" value="${ymd(Date.now())}" max="${ymd(Date.now())}"></label></div><div class="row" style="margin-top:12px"><label class="btn" style="flex:1;padding:0 10px" id="bw-photo-lbl">Save with photo<input type="file" id="bw-photo" accept="image/*" hidden></label><button class="btn primary" style="flex:1;padding:0 10px" data-a="add-weight">Save weigh-in</button></div>${typeof healthBtn==='function'?healthBtn():''}</section>
   ${typeof bodyExtras==='function'?bodyExtras(l,tr):''}
   ${photoCard(l)}
+  ${typeof weekCards==='function'?weekCards():''}
   ${isEmpty()||!l.length?'':`<section class="glass card"><h2>Entries</h2><div class="list">${l.slice().reverse().slice(0,30).map(w=>`<div class="row between"><span>${niceDate(w.d+'T12:00')}</span><div class="row"><span class="num" style="font-weight:700">${disp(w.kg)} ${unit()}</span>${w.p?`<button class="btn sm" data-a="photo" data-v="${w.d}">Photo</button>`:''}<button class="btn sm danger" data-a="del-weight" data-v="${w.d}" aria-label="Delete weigh-in from ${w.d}">Delete</button></div></div>`).join('')}</div></section>`}`}
 
 /* ================= progress photos ================= */
@@ -865,52 +846,7 @@ let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add
 const INFO={
  ranks:`<h2>How ranks work</h2><p>Each ranked lift takes your best set and converts it to an estimated one-rep max: weight × (1 + reps ÷ 30), the Epley formula. A single rep counts as the weight itself. Sets of more than 10 reps count as 10, because the formula overestimates beyond that; those sets still earn rep records.</p><p>That number is compared with your latest bodyweight on a ladder of bodyweight multiples for that lift. For example, at 80 kg a bench press of 1× bodyweight is Gold and 1.5× is Diamond. Pull-ups count your bodyweight on the day plus any added weight.</p><p>Bigger people can lift more but not in proportion to their weight, so plain multiples would favour lighter lifters. Apex evens this out with the DOTS formula used in powerlifting: it scales each lift to a reference bodyweight (80 kg for men, 60 kg for women). Lighter lifters need a slightly higher multiple for the same rank and heavier lifters a slightly lower one. The "next rank at" weights already include this.</p><p>Your overall rank is the average across the ranked lifts you have logged. The ladders are approximate, built from commonly used strength standards. They compare you with general lifting benchmarks, since this app has no other users to rank against.</p>`,
  trend:`<h2>How trend weight works</h2><p>Daily weight jumps around with water, salt and food. Trend weight smooths that out: each new weigh-in moves the trend 10% of the way toward the new reading.</p><p>The dots on the chart are your actual weigh-ins and the line is the trend. The 7-day and 30-day changes compare the trend now with the trend then, which is a better guide to real change than any single reading.</p>`};
-let setTab='general';
-function settingsSheet(){
-  const vault=cloudState!=='synced'?'<div class="tile small">Sign in under Account to back up progress photos. They are encrypted before upload.</div>':vaultKey?'<div class="tile small">Progress photos are encrypted on this device before upload. Only your password can unlock them.</div>':'<div class="tile stack"><div class="small">Photo encryption is off on this device, so photos are not uploaded yet. Enter your account password to switch it on.</div><div class="row"><input type="password" autocomplete="current-password" id="vault-pw" placeholder="Account password"><button class="btn sm" data-a="vault-on">Turn on</button></div></div>';
-  const sync={off:'<div class="tile small">Your data is saved on this phone. Cloud sync is not set up yet, so export a backup now and then.</div>',
-    connecting:'<div class="tile small">Connecting to cloud sync…</div>',
-    error:'<div class="tile small">Cloud sync cannot connect right now. Changes are kept on this device and sync when you are back online. <button class="info" data-a="sync-now">Try again</button></div>',
-    signedout:'<div class="tile stack"><div class="small muted">Sign in to sync between your phone and computer. Use the same email and password on each device.</div><input type="text" inputmode="email" autocomplete="email" autocapitalize="off" id="au-email" placeholder="Email"><input type="password" autocomplete="current-password" id="au-pass" placeholder="Password"><div class="tick small"><div role="button" tabindex="0" class="check" id="au-terms" data-a="terms-tick" aria-pressed="false" aria-label="I agree to the terms of use"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><span>New here? Tick to agree to the <button class="info" data-a="terms">terms of use</button> before creating an account.</span></div><div class="row"><button class="btn sm" style="flex:1" data-a="signin">Sign in</button><button class="btn sm" style="flex:1" data-a="signup">Create account</button></div><button class="info" data-a="forgot">Forgot password</button></div>',
-    blocked:blockReason==='verify'?`<div class="tile stack"><div class="small">Almost there. Open the verification email sent to ${esc(fbUser&&fbUser.email||'your address')} and tap its link. Until then your data stays on this device.</div><div class="row"><button class="btn sm" style="flex:1" data-a="verify-check">I have verified</button><button class="btn sm" style="flex:1" data-a="verify-resend">Resend email</button></div><button class="info" data-a="signout">Sign out</button></div>`:`<div class="tile stack"><div class="small">${esc(fbUser&&fbUser.email||'This address')} is not on the invite list yet. Ask the person who shared Apex with you to add it. Until then your data stays on this device.</div><div class="row"><button class="btn sm" style="flex:1" data-a="sync-now">Try again</button><button class="btn sm" style="flex:1" data-a="signout">Sign out</button></div></div>`,
-    synced:`<div class="tile small row between"><span style="min-width:0;overflow-wrap:anywhere">Syncing as ${esc(fbUser&&fbUser.email||'')}</span><button class="btn sm" data-a="signout">Sign out</button></div>
-    ${isOwner?'<button class="btn block" data-a="invites">Invite friends</button>':''}`}[cloudState];
-  const acct=fbUser?`<div class="tile small row between"><span style="min-width:0;overflow-wrap:anywhere">Your user ID<br><span class="muted num">${esc(fbUser.uid)}</span></span><button class="btn sm" data-a="copy-uid">Copy</button></div>`:'';
-  const seg=(k,opts)=>`<div class="seg">${opts.map(o=>`<button data-a="set" data-k="${k}" data-v="${o[0]}" class="${String(S.settings[k])===String(o[0])?'on':''}">${o[1]}</button>`).join('')}</div>`;
-  const tabs=[['general','General',ICON.settings],['access','Access','<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5M12 15l-3.5 6M12 15l3.5 6"/>'],['food','Nutrition',ICON.food],['devices','Devices','<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3"/>'],['account','Account','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'],['security','Security','<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'],['data','Data','<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'],['about','About','<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>']];
-  const body={
-    general:`<div class="row between"><span>Weight units</span>${seg('unit',[['kg','kg'],['lb','lb']])}</div>
-      <div class="row between"><span>Rank standards</span>${seg('sex',[['male','Male'],['female','Female']])}</div>
-      <div><div style="margin-bottom:8px">Rest timer between sets</div>${seg('rest',[[0,'Off'],[60,'60s'],[90,'90s'],[120,'120s'],[180,'180s']]).replace('class="seg"','class="seg" style="justify-content:space-between"')}</div>${typeof generalExtra==='function'?generalExtra():''}`,
-    access:`${(()=>{const u=uiGet(),sw=(k,on,label,sub)=>`<div class="row between" style="gap:12px"><span>${label}<br><span class="small muted">${sub}</span></span><div class="seg" style="flex:none"><button data-a="ui" data-k="${k}" data-v="0" class="${on?'':'on'}">Off</button><button data-a="ui" data-k="${k}" data-v="1" class="${on?'on':''}">On</button></div></div>`;
-        return `      <div class="row between"><span>Text size</span><div class="seg">${[['100','Standard'],['112','Large'],['125','Larger']].map(o=>`<button data-a="ui" data-k="text" data-v="${o[0]}" class="${String(u.text)===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>
-      ${sw('calm',u.calm,'Reduce motion','Turns off slides, bounces and count-ups')}
-      ${sw('lite',u.lite,'Lite effects','No blur or moving background. Smoother on older phones and easier on the battery')}
-      ${sw('hc',u.hc,'High contrast','Solid panels, brighter text and stronger outlines')}
-      ${sw('hap',u.hap!==false,'Haptics','Taps and ticks you can feel')}
-      <div class="small muted">These five apply to this device only.</div>`})()}`,
-    devices:`<div class="tile small row between"><span>Start workouts on Apple Watch<br><span class="muted">${watchOn()?'On for this phone':'Off'}</span></span><button class="btn sm" data-a="watch-guide">${watchOn()?'Options':'Set up'}</button></div>
-      <div class="tile small row between"><span>${isApp()?'On your Home Screen':'Add Apex to your Home Screen'}</span><button class="btn sm" data-a="install-guide">${isApp()?'Share':'Show me how'}</button></div>
-      ${typeof healthRow==='function'?healthRow():''}
-      ${typeof devicesExtra==='function'?devicesExtra():''}
-      <div class="tile small">Apple Health and other watches cannot connect to a web app directly. The Apple Watch and Apple Health options work through shortcuts.</div>`,
-    about:`<div class="tile small row between"><span>Apex ${VERSION}</span><button class="btn sm" data-a="check-update">Check for updates</button></div>
-      <div class="tile small row between"><span>What changed in each version</span><button class="btn sm" data-a="notes">Patch notes</button></div>
-      <div class="tile small row between"><span>Terms of use</span><button class="btn sm" data-a="terms">Read</button></div>
-      <div class="tile small row between"><span>Data sources and licences</span><button class="btn sm" data-a="sources">View</button></div>
-      <div class="tile small row between"><span>Welcome guide</span><button class="btn sm" data-a="wl-again">Show again</button></div>
-      ${typeof debugRow==='function'?debugRow():''}
-      <p class="small muted" style="margin:0;font-size:11px">Screen ${innerWidth}×${innerHeight} of ${screen.width}×${screen.height} · page ${document.documentElement.clientHeight} · fill ${window.vgap||0} · app ${(matchMedia('(display-mode:standalone)').matches||navigator.standalone)?'yes':'no'}</p>`,
-    food:typeof nutSettingsRow==='function'?nutSettingsRow():'',
-    account:sync+acct+(fbUser?'<button class="btn block danger" data-a="delete-sheet">Delete my account</button>':''),
-    security:`<div class="row between"><span>App lock</span><button class="btn sm" data-a="pin">${pinGet()?'On · change':'Set a PIN'}</button></div><div class="tile small">The app lock asks for a PIN when Apex opens and after a minute in the background. It protects this device only.</div>${typeof faceRow==='function'?faceRow():''}${vault}`,
-    data:`${typeof backupNote==='function'?backupNote():''}<button class="btn block" data-a="export">Export a backup file</button>
-      <button class="btn block" data-a="export-photos">Export a backup with progress photos</button>
-      <label class="btn block">Restore from a backup file<input type="file" id="imp-json" accept=".json,application/json" hidden></label>
-      <label class="btn block">Import workouts from a Hevy CSV export<input type="file" id="imp-hevy" accept=".csv,text/csv" hidden></label>
-      <div class="tile small">A backup file holds your workouts, weigh-ins, food log and settings. The photo version also holds your progress photos, unencrypted, so keep that file somewhere private. Restoring either kind works from the button above.</div>
-      <button class="btn block danger" data-a="wipe">Delete all my data</button>`};
-  openSheet(`<h2>Settings</h2><div class="setbar" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${setTab===t[0]}" class="${setTab===t[0]?'on':''}" data-a="set-tab" data-v="${t[0]}"><svg viewBox="0 0 24 24">${t[2]}</svg><span>${t[1]}</span></button>`).join('')}</div><div class="stack" style="min-height:250px">${body[setTab]||''}</div>`,'settings')}
+/* Settings is a full page now: settings.js */
 /* Exercise picker: one drop-down per muscle group. Typing a search opens every group with a match. */
 let pickOpen={};
 const pickMatch=q=>allEx().filter(e=>!q||e.name.toLowerCase().includes(q));
@@ -1035,22 +971,22 @@ function initGestures(){const nav=$('#nav'),view=$('#view'),sh=$('#sheet');
   nav.addEventListener('touchend',endDrag);nav.addEventListener('touchcancel',endDrag);
   /* swipe left or right anywhere on a screen to move between docked screens */
   let sw=null;
-  view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.exgrab,.srow')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
+  view.addEventListener('touchstart',e=>{const t=e.touches[0];sw=e.target.closest('input:not(.hx),select,.phstrip,.hscroll,.stchips,.seg,.exgrab,.srow')||(typeof andEdge==='function'&&andEdge(t.clientX))?null:{x:t.clientX,y:t.clientY}},{passive:true});
   view.addEventListener('touchend',e=>{if(!sw)return;const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;sw=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8)return;
     const o=swipeOrder(),n=o.indexOf(tab)+(dx<0?1:-1);if(n<0||n>=o.length)return;haptic();go(o[n],1)},{passive:true});
   /* pull the launcher back down into the dock */
   const la=$('#launch');let ld=null;
-  la.addEventListener('touchstart',e=>{ld=L.open?{y:e.touches[0].clientY,h0:lHeight(L.full?2:1),top:$('#linner').scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}:null},{passive:true});
-  la.addEventListener('touchmove',e=>{if(!ld)return;const cy=e.touches[0].clientY,now=Date.now(),dy=cy-ld.y;if(now>ld.lt){ld.v=ld.v*.4+(cy-ld.ly)/(now-ld.lt)*.6;ld.ly=cy;ld.lt=now}if(!ld.on){if(Math.abs(dy)<8)return;if(dy<0&&(L.full||L.HF-L.H<=24)){ld=null;return}if(dy>0&&!ld.top){ld=null;return}ld.on=true}
+  la.addEventListener('touchstart',e=>{ld=L.open?{x:e.touches[0].clientX,y:e.touches[0].clientY,h0:lHeight(L.full?2:1),top:$('#linner').scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}:null},{passive:true});
+  la.addEventListener('touchmove',e=>{if(!ld)return;const cy=e.touches[0].clientY,now=Date.now(),dy=cy-ld.y;if(now>ld.lt){ld.v=ld.v*.4+(cy-ld.ly)/(now-ld.lt)*.6;ld.ly=cy;ld.lt=now}if(!ld.on){if(Math.abs(dy)<8&&Math.abs(e.touches[0].clientX-ld.x)<8)return;if(Math.abs(e.touches[0].clientX-ld.x)>Math.abs(dy)){ld=null;return}if(dy<0&&(L.full||L.HF-L.H<=24)){ld=null;return}if(dy>0&&!ld.top){ld=null;return}ld.on=true}
     e.preventDefault();ld.dy=dy;launcherSet(lFromH(ld.h0-dy),false)},{passive:false});
   const endL=()=>{if(!ld)return;const d=ld;ld=null;if(!d.on)return;const v=Date.now()-d.lt>120?0:d.v,landing=d.h0-d.dy-coast(v),stops=[[1,lHeight(1)]].concat(L.HF-L.H>24?[[2,lHeight(2)]]:[]),to=landing<lHeight(1)-Math.min((lHeight(1)-lHeight(0))/2,160)?0:stops.reduce((a,b)=>Math.abs(b[1]-landing)<Math.abs(a[1]-landing)?b:a)[0];
     if(to===0){launcherClose();return}L.full=to===2;haptic();launcherSet(to,true)};
   la.addEventListener('touchend',endL);la.addEventListener('touchcancel',endL);
   /* sheets: pull up for full screen, pull down to shrink or dismiss */
   let sd=null;
-  sh.addEventListener('touchstart',e=>{sheetStop();sd=e.target.closest('input:not(.hx),select')?null:{y:e.touches[0].clientY,h0:SH.full?SH.hMax:SH.hN,top:sh.scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}},{passive:true});
+  sh.addEventListener('touchstart',e=>{sheetStop();sd=e.target.closest('input:not(.hx),select')?null:{x:e.touches[0].clientX,y:e.touches[0].clientY,h0:SH.full?SH.hMax:SH.hN,top:sh.scrollTop<=0,on:false,dy:0,v:0,ly:e.touches[0].clientY,lt:Date.now()}},{passive:true});
   sh.addEventListener('touchmove',e=>{if(!sd)return;const cy=e.touches[0].clientY,now=Date.now(),dy=cy-sd.y;if(now>sd.lt){sd.v=sd.v*.4+(cy-sd.ly)/(now-sd.lt)*.6;sd.ly=cy;sd.lt=now}
-    if(!sd.on){if(Math.abs(dy)<8)return;const up=dy<0;if((up&&(SH.full||!SH.canFull))||(!up&&!sd.top)){sd=null;return}sd.on=true}
+    if(!sd.on){if(Math.abs(dy)<8&&Math.abs(e.touches[0].clientX-sd.x)<8)return;if(Math.abs(e.touches[0].clientX-sd.x)>Math.abs(dy)){sd=null;return} /* V5: sideways belongs to scrollers inside the sheet */const up=dy<0;if((up&&(SH.full||!SH.canFull))||(!up&&!sd.top)){sd=null;return}sd.on=true}
     e.preventDefault();sd.dy=dy;const hh=sd.h0-dy;sh.style.transition='none';sh.classList.add('dragging');sh.style.setProperty('--p',SH.hMax>SH.hN?Math.max(0,Math.min(1,(hh-SH.hN)/(SH.hMax-SH.hN))).toFixed(3):'0');
     if(hh>=SH.hN){sh.style.height=Math.min(SH.hMax,hh)+'px';sh.style.transform=''}else{sh.style.height=SH.hN+'px';sh.style.transform='translateY('+(SH.hN-hh)+'px)'}},{passive:false});
   const endSheet=()=>{if(!sd)return;const d=sd;sd=null;if(!d.on)return;sh.classList.remove('dragging');const hh=d.h0-d.dy;
@@ -1089,8 +1025,8 @@ document.addEventListener('click',ev=>{if(Date.now()<ignoreTapsUntil){ev.prevent
   case 'pin':{let d=dock().slice();if(d.includes(v)){if(d.length<=2){toast('Keep at least 2 items in the dock.');break}d=d.filter(x=>x!==v)}else{if(d.length>=5){toast('The dock is full. Remove one first.');break}d.push(v)}
     S.settings.dock=d;save('settings');renderNav();launcherRefresh();break}
   case 'settings':settingsSheet();break;
-  case 'settings-account':setTab='account';settingsSheet();break;
-  case 'set-tab':setTab=v;settingsSheet();$('#sheet').scrollTop=0;break;
+  case 'settings-account':settingsSheet('account');break;
+  case 'set-tab':settingsSheet(v);break;
   case 'info':openSheet(INFO[v]);break;
   case 'close':dismissSheet();break;
   case 'confirm':{const cb=confirmCb;closeSheet();cb&&cb();break}
@@ -1109,7 +1045,7 @@ document.addEventListener('click',ev=>{if(Date.now()<ignoreTapsUntil){ev.prevent
   case 'invites':invitesSheet();break;
   case 'invite-add':{const e=($('#inv-email').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast('That email address does not look right.');break}fb.F.setDoc(fb.F.doc(fb.db,'invites',e),{added:Date.now()}).then(invitesSheet).catch(()=>toast('Could not add. Check the rules are updated.'));break}
   case 'invite-del':fb.F.deleteDoc(fb.F.doc(fb.db,'invites',v)).then(invitesSheet).catch(()=>toast('Could not remove.'));break;
-  case 'pin':pinSheet();break;
+  case 'pin-lock':pinSheet();break; /* was 'pin', which the dock's pin case above caught first, so the PIN sheet never opened */
   case 'pin-save':pinSave();break;
   case 'pin-off':pinOff();break;
   case 'unlock':unlock();break;
@@ -1179,7 +1115,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='lo
 /* ================= boot ================= */
 </script>
 <script>/* the version in the address lets the service worker keep these files and serve them instantly; a new version asks for new addresses */
-['train','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
+['train','home','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','settings','report','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
 <script>
 /* iOS can hand a Home Screen app a page that is shorter than the screen, leaving a dark strip under the dock. Measure the
    shortfall and stretch the page by that much. iOS changes the page height at moments that fire no resize event (coming back
