@@ -18,16 +18,12 @@ html.calm .shake{animation:none}
 [data-a="settings"]{position:relative}
 html.syncing [data-a="settings"]::after,html.synced [data-a="settings"]::after{content:'';position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--bg)}
 html.synced [data-a="settings"]::after{background:var(--good)}
-html.syncing [data-a="settings"]::after{animation:syncp 1.2s ease-out infinite}
-@keyframes syncp{50%{opacity:.35}}
-html.calm.syncing [data-a="settings"]::after{animation:none}
+html.syncing [data-a="settings"]::after{opacity:.75}
 .skel{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
 .skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg in oklch,rgb(255 255 255 / .07),rgb(255 255 255 / .16),rgb(255 255 255 / .07));background-size:200% 100%;animation:skel 1.4s linear infinite}
 .skel i:nth-child(1){width:38%}.skel i:nth-child(2){width:92%;height:16px}.skel i:nth-child(3){width:64%}
 @keyframes skel{to{background-position:-200% 0}}
 html.calm .skel i{animation:none}
-/* A8: the drifting background makes every glass panel re-blur each frame, so it is held still for the whole of a workout */
-html.working .field i{animation-play-state:paused}
 `;document.head.appendChild(st)})();
 
 /* ---------- wrong input: shake the field and mark it red, as well as the message ---------- */

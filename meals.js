@@ -5,7 +5,7 @@
 (function(){const st=document.createElement('style');st.textContent=`
 .star{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink-3)}
 .star svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.star.on{color:var(--gold)}.star.on svg{fill:currentColor}
-.wbar{height:10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}.wbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg in oklch,oklch(78.9% 0.122 230.8),var(--blue));transition:width .5s cubic-bezier(.2,.9,.2,1)}
+.wbar{height:10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}.wbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg in oklch,oklch(78.9% 0.122 230.8),var(--blue));transition:width .26s cubic-bezier(.23,1,.32,1)}
 .wk{display:flex;align-items:flex-end;gap:8px;height:120px;position:relative;margin-top:8px}
 .wk .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
 .wk .d i{display:block;width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg in oklch,var(--cool),oklch(78.9% 0.122 230.8));min-height:3px}

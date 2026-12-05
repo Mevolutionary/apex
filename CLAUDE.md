@@ -56,5 +56,6 @@ Covers boot, every screen and Settings tab, main sheets, logging a workout, addi
 - Things only a real phone can check: haptics, camera/barcode, Wake Lock, Home Screen install.
 
 ## Phase plan (approved items, one branch and one release each)
+What each item means: `design-rules/overhaul-plan.md`.
 1 Foundations: CLAUDE.md, tests, Simulator baseline. 2 Look and motion: L1 L2 L4 L5 L6, L3 trial. 3 Workout: W1 W2 W3 W5 W6, W4 trial. 4 Food: N1 N2 N4 N5, then N3. 5 Structure: V2 V4 V5 F2 F3, V1 trial. 6 Progress: P1 P2 P4 S6, speed check. 7 Last: F1 tour.
 End of each phase: run tests, bump the version on the branch, patch notes, welcome guide if needed, then report what changed, screenshots, rules bent, and what to check on a real phone.
