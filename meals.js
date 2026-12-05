@@ -27,7 +27,7 @@ function recentBlock(){const all=S.foods.map((f,i)=>[f,i]),fav=all.filter(x=>x[0
 
 /* ---------- saved meals ---------- */
 function savedSheet(){const l=savedMeals();openSheet(`<h2>Saved meals</h2>${l.length?`<p>Tap a meal to add everything in it to ${foodDay===ymd(Date.now())?'today':'this day'}.</p><div class="list">${l.map((m,i)=>`<div class="row" style="gap:6px"><button class="frow" style="flex:1;min-width:0" data-a="sm-add" data-v="${i}"><span class="nm">${esc(m.name)}<span class="small muted" style="display:block;font-weight:400">${m.items.length} item${m.items.length===1?'':'s'} · ${m.items.map(x=>esc(x.n)).join(', ').slice(0,60)}</span></span><span class="num" style="font-weight:800;white-space:nowrap">${en(fsum(m.items).k)} ${eu()}</span></button><button class="btn sm danger" data-a="sm-del" data-v="${i}">Delete</button></div>`).join('')}</div>`
-  :'<p>No saved meals yet. Log a meal as usual, then tap Options beside its name on the Nutrition screen and choose Save as a meal. After that it is one tap to log it again.</p>'}`,'saved')}
+  :'<p>No saved meals yet. Log a meal as usual, then tap Options beside its name on the Food screen and choose Save as a meal. After that it is one tap to log it again.</p>'}`,'saved')}
 function mealOpts(mi){const today=ymd(Date.now()),es=dayList(foodDay).filter(e=>e.m===mi&&notWater(e));
   openSheet(`<h2>${MEALS[mi]}</h2><p class="small muted">${es.length} item${es.length===1?'':'s'} · ${en(fsum(es).k)} ${eu()}</p><div class="stack">
   <label><span class="small muted">Name for the saved meal</span><input type="text" id="sm-name" maxlength="40" value="${esc(MEALS[mi])}" autocomplete="off"></label>

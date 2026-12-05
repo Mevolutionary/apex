@@ -600,8 +600,8 @@ const ICON={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1
 /* Everything the app can open. kind: screen (a tab), tool (opens a sheet), soon (planned, shown as a placeholder). New features get added here and can then be pinned to the dock. */
 const ITEMS={home:{label:'Home',kind:'screen'},train:{label:'Train',kind:'screen'},history:{label:'History',kind:'screen'},ranks:{label:'Ranks',kind:'screen'},body:{label:'Body',kind:'screen'},
   plates:{label:'Plates',kind:'tool'},settings:{label:'Settings',kind:'tool'},
-  food:{label:'Nutrition',kind:'screen'},scan:{label:'Scan food',kind:'tool'},coach:{label:'Coach',kind:'screen'},studies:{label:'Studies',kind:'screen'}};
-const SCREENS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='screen'),DEFAULT_DOCK=['home','train','history','ranks','body'];
+  food:{label:'Food',kind:'screen'},scan:{label:'Scan food',kind:'tool'},coach:{label:'Coach',kind:'screen'},studies:{label:'Studies',kind:'screen'}};
+const SCREENS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='screen'),DEFAULT_DOCK=['home','train','food','body','ranks'];
 let dockEdit=false,navDragging=false;
 /* An invisible iOS switch laid over a control. A real finger tap on a switch is the one case where iOS still gives web pages a haptic tick. */
 /* withTicks rewrites buttons in a screen's markup into tappable blocks that carry the hidden switch. */

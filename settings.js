@@ -109,7 +109,7 @@ function spGroupHTML(g){const b=spBodies(),sub=t=>`<div class="sp-sub">${t}</div
   return {account:b.account,
     general:general+sub('Display and accessibility')+b.access,
     workouts:wkRest?'<div><div style="margin-bottom:8px">Rest timer'+wkRest:b.general,
-    food:b.food||'<div class="small muted">Food settings appear here once Nutrition has loaded.</div>',
+    food:b.food||'<div class="small muted">Food settings appear here once Food has loaded.</div>',
     devices:b.devices,
     privacy:b.security+sub('Backups and data')+b.data,
     about:b.about.replace('<div class="tile small row between"><span>Welcome guide','<div class="tile small row between"><span>Something not working?<br><span class="muted">Tell Asher what happened</span></span><button class="btn sm" data-a="report">Report a problem</button></div><div class="tile small row between"><span>Welcome guide')}[g]||''}

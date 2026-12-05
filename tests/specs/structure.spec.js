@@ -117,3 +117,31 @@ test('F3 Report a problem sends only the note, screen, version and device; it wa
   expect(rules).toContain("match /reports/{id}");
   expect(rules).toContain("allow read, delete: if owner();");
 });
+
+test('V1 five places: the default dock is Home, Train, Food, Body, Ranks and each group has its switch', async ({ app }) => {
+  expect(await app.evaluate(() => dock())).toEqual(['home', 'train', 'food', 'body', 'ranks']);
+  await expect(app.locator('#nav .di').nth(2)).toContainText('Food');
+  for (const [child, parent, tabs] of [['history', 'train', ['train', 'history', 'studies']], ['studies', 'train', ['train', 'history', 'studies']], ['progress', 'body', ['body', 'progress']], ['board', 'ranks', ['ranks', 'board']]]) {
+    await app.evaluate(c => go(c), child);
+    expect(await app.locator('#view .subnav button').evaluateAll(b => b.map(x => x.dataset.v))).toEqual(tabs);
+    await expect(app.locator(`#view .subnav [data-v="${child}"]`)).toHaveAttribute('aria-selected', 'true');
+    await expect(app.locator(`#nav .di[data-v="${parent}"]`)).toHaveAttribute('aria-current', 'page'); // the group stays lit
+  }
+  await app.locator('#view .subnav [data-v="ranks"]').click();
+  await expect.poll(() => app.evaluate(() => tab)).toBe('ranks');
+  // Coach and Ask are rows on Home
+  await app.evaluate(() => go('home'));
+  await expect(app.locator('#view .hl-more [data-v="coach"]')).toBeVisible();
+  await expect(app.locator('#view .hl-more [data-v="ask"]')).toBeVisible();
+  // no switch on Train during a workout
+  await app.evaluate(() => { startWorkout(['bench']); go('train'); });
+  await expect(app.locator('#view .subnav')).toHaveCount(0);
+});
+
+test('V1 a customised dock is kept, and a docked child screen lights itself', async ({ app }) => {
+  await app.evaluate(() => { S.settings.dock = ['home', 'train', 'history', 'ranks', 'body']; renderNav(); go('history'); });
+  expect(await app.evaluate(() => dock())).toEqual(['home', 'train', 'history', 'ranks', 'body']);
+  await expect(app.locator('#nav .di[data-v="history"]')).toHaveAttribute('aria-current', 'page');
+  await app.evaluate(() => go('progress')); // Body is docked, so Progress lights Body
+  await expect(app.locator('#nav .di[data-v="body"]')).toHaveAttribute('aria-current', 'page');
+});
