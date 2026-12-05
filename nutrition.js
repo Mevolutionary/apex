@@ -106,7 +106,7 @@ function nutSettingsRow(){return `<div class="row between"><span>Water goal</spa
 function busySheet(title,sub){openSheet(`<div style="text-align:center;padding:18px 0 10px"><div class="spin"></div><h2 style="margin:16px 0 6px">${title}</h2><p style="margin:0 auto">${sub||''}</p></div>`,'busy')}
 /* A failure always gets its own sheet: what happened, what to do next, and a technical line to pass on if it keeps happening. */
 function errorSheet(title,msg,detail,actions){openSheet(`<h2>${title}</h2><p>${msg}</p><div class="stack">${(actions||[]).join('')}<button class="btn block" data-a="close">Close</button>${detail?`<div class="small muted" style="overflow-wrap:anywhere">Details: ${esc(detail)}</div>`:''}</div>`,'error')}
-const ACT_LABEL=`<label class="btn block" data-ai="1" style="cursor:pointer">Photograph the nutrition label instead<input type="file" accept="image/*" id="fd-label-in" hidden></label>`,ACT_QUICK=`<button class="btn block" data-a="fd-quick">Type the numbers in</button>`,ACT_RESCAN=`<button class="btn block" data-a="fd-scan">Scan again</button>`,ACT_SEARCH=`<button class="btn block" data-a="fd-search">Search by name</button>`;
+const ACT_LABEL=`<label class="btn block" data-ai="1" style="cursor:pointer">Scan the label instead<input type="file" accept="image/*" id="fd-label-in" hidden></label>`,ACT_LABEL_P=ACT_LABEL.replace('btn block','btn primary block'),ACT_QUICK=`<button class="btn block" data-a="fd-quick">Type the numbers in</button>`,ACT_RESCAN=`<button class="btn block" data-a="fd-scan">Scan again</button>`,ACT_SEARCH=`<button class="btn block" data-a="fd-search">Search by name</button>`;
 async function getJSON(url,ms){const host=url.split('/')[2],ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms||12000);
   try{const r=await fetch(url,{signal:ctl.signal});if(r.status===404)return{notFound:true};if(!r.ok)throw{why:host+' answered with error '+r.status};return await r.json()}
   catch(e){if(e&&e.why)throw e;throw{why:host+(e&&e.name==='AbortError'?' did not answer within '+Math.round((ms||12000)/1000)+' seconds':' could not be reached'+(navigator.onLine===false?' (this device is offline)':''))}}
@@ -165,7 +165,7 @@ async function runSearch(q){const box=$('#fd-res');if(!box)return;q=q.trim();if(
   if(!$('#fd-q')||$('#fd-q').value.trim()!==q)return;searchRes=res||[];
   box.innerHTML=(localRes.length?resRows(localRes,'l'):'')+(res===null?`<div class="tile small"><strong>The product database could not be reached.</strong><br>${localRes.length?'The results above are from your own and built-in foods. ':''}You can try again, scan the barcode, or type the numbers in.<div class="row" style="margin-top:10px"><button class="btn sm" data-a="fd-research">Try again</button><button class="btn sm" data-a="fd-quick">Quick add</button></div><div class="muted" style="margin-top:8px;overflow-wrap:anywhere">Details: ${esc(why)}</div></div>`
     :searchRes.length?resRows(searchRes,'s'):(localRes.length?'':'<div class="muted small">No matches. Try fewer words, scan the barcode, or use Quick add.</div>'))}
-const OFF_FIELDS='code,product_name,brands,nutriments,serving_quantity,countries_tags';
+const OFF_FIELDS='code,product_name,brands,nutriments,serving_quantity,countries_tags,unique_scans_n,completeness,categories_tags';
 /* A23: identify Apex to Open Food Facts on every call (a browser can't set its own User-Agent), stay under
    their read limits (about 15 product reads and 10 searches a minute) and don't ask twice for the same thing. */
 const OFF_APP=()=>'&app_name=Apex&app_version='+encodeURIComponent(VERSION);
@@ -209,7 +209,7 @@ async function offBarcodeNet(code){const c=encodeURIComponent(code),why=[];let r
   if(reached)return{item:null};throw{why:why.join('; ')}}
 
 /* confirm how much of a food was eaten */
-function confirmSheet2(item,note){nutItem=item;const g=item.serv||100,chips=[item.serv?[item.serv,'1 serving ('+r0(item.serv)+' g)']:null,[100,'100 g'],[50,'50 g'],[200,'200 g']].filter(Boolean);
+function confirmSheet2(item,note){nutItem=item;const g=item._g||item.serv||100,chips=[item._g&&item._g!==item.serv?[item._g,'Usual ('+r0(item._g)+' g)']:null,item.serv?[item.serv,'1 serving ('+r0(item.serv)+' g)']:null,[100,'100 g'],[50,'50 g'],[200,'200 g']].filter(Boolean);
   const sv=item.serv,pv=x=>r1(item.per[x]*(sv||100)/100);
   openSheet(`<h2 style="margin-bottom:2px">${esc(item.n)}</h2><p class="small">${esc(item.b||'')}${note?(item.b?' · ':'')+note:''}</p><div class="stack">
   ${item.src||item.code?`<div class="tile small"><div style="font-weight:800;margin-bottom:6px">What was found</div><div>${esc(item.n)}${item.b?' by '+esc(item.b):''}</div>${item.code?`<div class="muted num">Barcode ${esc(item.code)}</div>`:''}${sv?`<div class="num" style="margin-top:6px">One serving (${r0(sv)} g): ${en(item.per.k*(sv||100)/100)} ${eu()} · protein ${pv('p')} g · carbs ${pv('c')} g · fat ${pv('f')} g</div>`:''}<div class="muted" style="margin-top:6px">${item.b==='Generic'?'From the app\'s built-in list of common foods. These are typical averages, so a specific brand or cut may differ.':item.afcd?'From the Australian Food Composition Database (FSANZ, Release 3). An average for this kind of food, so a particular brand or cut may differ. Works offline.':item.ai?'Read from your photo by AI. Check the numbers against the packet before adding.':'From '+esc(item.src||'Open Food Facts')+', which is filled in by volunteers. Check it against the packet before adding.'}</div></div>`:''}
@@ -234,10 +234,13 @@ function editSheet(id){const e=dayList(foodDay).find(x=>x.id===id);if(!e)return;
 /* ================= barcode ================= */
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function scanSheet(){openSheet(`<h2>Scan a barcode</h2><div class="stack"><div class="scanbox"><video id="scan-v" playsinline muted autoplay></video><i></i></div><div class="small muted" id="scan-msg">Starting the camera…</div>
-  <div class="row"><input type="text" inputmode="decimal" id="scan-code" placeholder="Or type the barcode number"><button class="btn" data-a="fd-code">Look up</button></div></div>`,'fd-scan');
-  const msg=t=>{const m=$('#scan-msg');if(m)m.textContent=t};let stream=null,timer=null,reader=null,done=false;
-  window.sheetCleanup=scanStop=()=>{done=true;clearInterval(timer);try{reader&&reader.reset()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}};
-  const found=code=>{if(done)return;done=true;lookupCode(code)};
+  <div id="scan-help" class="stack" style="display:none"><div style="font-weight:800">Can't read it?</div>${ACT_LABEL}<button class="btn block" data-a="fd-search">Search by name</button></div>
+  <div class="row"><input type="text" inputmode="decimal" id="scan-code" placeholder="Or type the number" aria-label="Barcode number" style="flex:1;min-width:0"><button class="btn" data-a="fd-code" style="white-space:nowrap;flex:none">Look up</button></div></div>`,'fd-scan');
+  const msg=t=>{const m=$('#scan-msg');if(m)m.textContent=t};let stream=null,timer=null,reader=null,done=false,helpT=0;
+  window.sheetCleanup=scanStop=()=>{done=true;clearInterval(timer);clearTimeout(helpT);try{reader&&reader.reset()}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}};
+  const found=code=>{if(done)return;done=true;haptic();lookupCode(code)};
+  /* N5: no read after 8 s (or the camera never started): offer the label scan and search */
+  helpT=setTimeout(()=>{const h=$('#scan-help');if(h&&!done){h.style.display='';sheetMeasure&&sheetMeasure(false)}},8000);
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});const v=$('#scan-v');if(!v||done){stream.getTracks().forEach(t=>t.stop());return}
     v.srcObject=stream;await v.play().catch(()=>{});msg('Hold the barcode inside the frame.');
@@ -248,7 +251,7 @@ async function lookupCode(code){code=String(code||'').replace(/\D/g,'');if(code.
   busySheet('Looking up the barcode',code);let r;
   try{r=await offBarcode(code)}catch(e){errorSheet('Could not reach the food database','The barcode '+code+' was read correctly, but the product database did not respond, so nothing was added. You can try again, or add this food another way.',(e&&e.why)||'',[`<button class="btn primary block" data-a="fd-code-retry" data-v="${code}">Try again</button>`,ACT_LABEL,ACT_SEARCH,ACT_QUICK]);return}
   if(r.item)confirmSheet2(r.item,'');
-  else errorSheet(r.incomplete!==undefined?'Found, but no nutrition data':'Product not in the database',r.incomplete!==undefined?`The database knows barcode ${code}${r.incomplete?' as "'+esc(r.incomplete)+'"':''} but has no calories recorded for it, so nothing was added.`:`Barcode ${code} was read correctly, but nobody has added that product to the database yet, so nothing was added.`,'',[ACT_LABEL,ACT_SEARCH,ACT_QUICK,ACT_RESCAN])}
+  else errorSheet(r.incomplete!==undefined?'Found, but no nutrition data':'Product not in the database',r.incomplete!==undefined?`The database knows barcode ${code}${r.incomplete?' as "'+esc(r.incomplete)+'"':''} but has no calories recorded for it, so nothing was added.`:`Barcode ${code} was read correctly, but nobody has added that product to the database yet, so nothing was added.`,'',[ACT_LABEL_P,ACT_SEARCH,ACT_QUICK,ACT_RESCAN])}
 
 /* ================= Gemini (AI scans) ================= */
 /* AI features need a signed-in account: the key belongs to the account, is synced encrypted, and is removed from the device on sign-out. */

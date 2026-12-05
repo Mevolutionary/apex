@@ -5,8 +5,7 @@ test('search and add a food to today', async ({ app, errors }) => {
   await app.evaluate(() => go('food'));
   await act(app, 'fd-add');
   await expect(app.locator('#sheet')).toBeVisible();
-  await act(app, 'fd-search');
-  await app.locator('#fd-q').fill('banana');
+  await app.locator('#fd-q').fill('banana'); // N4: the search box is on top of Add food
   const first = app.locator('#fd-res [data-a="fd-pick"]').first();
   await expect(first).toBeVisible({ timeout: 10000 });
   const name = (await first.locator('.nm').innerText()).split('\n')[0].trim();

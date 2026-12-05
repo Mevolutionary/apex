@@ -1163,7 +1163,7 @@ document.addEventListener('click',ev=>{if(Date.now()<ignoreTapsUntil){ev.prevent
   case 'plates':platesSheet();break;
   case 'rest-adj':if(rest){rest.end+=(+v)*1000;rest.total=Math.max(rest.total+(+v),1);tick()}break;
   case 'rest-skip':stopRest();break;
-  default:if(typeof nutAction==='function')nutAction(a,v,b);if(typeof coachAction==='function')coachAction(a,v,b);if(typeof summaryAction==='function')summaryAction(a,v,b);if(typeof studiesAction==='function')studiesAction(a,v,b);if(typeof mealsAction==='function')mealsAction(a,v,b);if(typeof progressAction==='function')progressAction(a,v,b);if(typeof extrasAction==='function')extrasAction(a,v,b);if(typeof moreAction==='function')moreAction(a,v,b);if(typeof welcomeAction==='function')welcomeAction(a,v,b);if(typeof workoutAction==='function')workoutAction(a,v,b);if(typeof healthAction==='function')healthAction(a,v,b);if(typeof afcdAction==='function')afcdAction(a,v,b);if(typeof androidAction==='function')androidAction(a,v,b);if(typeof boardAction==='function')boardAction(a,v,b);
+  default:if(typeof nutAction==='function')nutAction(a,v,b);if(typeof coachAction==='function')coachAction(a,v,b);if(typeof summaryAction==='function')summaryAction(a,v,b);if(typeof studiesAction==='function')studiesAction(a,v,b);if(typeof mealsAction==='function')mealsAction(a,v,b);if(typeof progressAction==='function')progressAction(a,v,b);if(typeof extrasAction==='function')extrasAction(a,v,b);if(typeof moreAction==='function')moreAction(a,v,b);if(typeof welcomeAction==='function')welcomeAction(a,v,b);if(typeof workoutAction==='function')workoutAction(a,v,b);if(typeof healthAction==='function')healthAction(a,v,b);if(typeof afcdAction==='function')afcdAction(a,v,b);if(typeof foodsearchAction==='function')foodsearchAction(a,v,b);if(typeof androidAction==='function')androidAction(a,v,b);if(typeof boardAction==='function')boardAction(a,v,b);
   }});
 document.addEventListener('input',ev=>{const t=ev.target,i=t.dataset.i;if(typeof nutInput==='function'&&nutInput(t))return;if(!i)return;
   if(i==='set'){const st=S.active.exercises[+t.dataset.x].sets[+t.dataset.s],n=parseFloat(t.value);if(t.dataset.f==='w')st.w=isNaN(n)?null:Math.round(toKg(n)*100)/100;else st.r=isNaN(n)?null:Math.round(n);save('active')}
@@ -1179,7 +1179,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='lo
 /* ================= boot ================= */
 </script>
 <script>/* the version in the address lets the service worker keep these files and serve them instantly; a new version asks for new addresses */
-['train','nutrition','afcd','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
+['train','nutrition','afcd','foodsearch','meals','coach','summary','studies','board','progress','extras','more','welcome','polish','workout','health','android','perf'].forEach(n=>document.write('<script src="'+n+'.js?v='+VERSION+'"><\/script>'))</script>
 <script>
 /* iOS can hand a Home Screen app a page that is shorter than the screen, leaving a dark strip under the dock. Measure the
    shortfall and stretch the page by that much. iOS changes the page height at moments that fire no resize event (coming back
