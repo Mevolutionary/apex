@@ -86,11 +86,25 @@ document.addEventListener('visibilitychange',()=>wakeSync());
 
 /* ---------- weight and reps boxes: tapping one highlights the whole number, so typing replaces it ----------
    (the +/- stepper bar that used to sit above the keyboard was removed at Asher's request: it covered the rows) */
-document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.i!=='set'||t.value==='')return;
+const SELECT_ALL=['set','drop','plates'];
+document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.dataset||!SELECT_ALL.includes(t.dataset.i)||t.value==='')return;
   const sel=()=>{if(document.activeElement===t)try{t.select()}catch(x){}};sel();setTimeout(sel,0);setTimeout(sel,60)});
 /* iOS can move the caret on the touch that focused the box; keep the highlight */
-document.addEventListener('mouseup',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.i==='set'&&t.dataset.fresh){delete t.dataset.fresh;e.preventDefault()}},true);
-document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.i==='set'&&document.activeElement!==t)t.dataset.fresh='1'},true);
+document.addEventListener('mouseup',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.fresh){delete t.dataset.fresh;e.preventDefault()}},true);
+document.addEventListener('pointerdown',e=>{const t=e.target;if(t&&t.dataset&&SELECT_ALL.includes(t.dataset.i)&&document.activeElement!==t)t.dataset.fresh='1'},true);
+
+/* ---------- B3: no "Undo Typing" alert when the phone is shaken mid-set ----------
+   iOS offers to undo typing on a shake, and a page cannot turn that off. It keeps one typing history for the whole page, so
+   replacing the box does not help (tried in the Simulator: the alert still came). It does drop that history whenever any
+   frame in the page loads, so load an empty hidden frame and throw it away: half a second after the last key in a number
+   box, and again when the box closes. The box, the keyboard and the number are not touched. */
+let undoForgetT=null;
+function undoForget(){if(/Android/i.test(navigator.userAgent)||!document.body)return;const f=document.createElement('iframe'),rm=()=>f.remove();f.style.display='none';f.tabIndex=-1;f.title='';f.setAttribute('aria-hidden','true');f.srcdoc=' ';
+  f.onload=()=>setTimeout(rm,0);setTimeout(rm,2000);document.body.appendChild(f)}
+let undoTyped=false;
+document.addEventListener('input',e=>{const t=e.target;if(!t||!/^(INPUT|TEXTAREA)$/.test(t.tagName)||t.classList.contains('hx'))return;undoTyped=true;if(t.type!=='number')return;   /* a word you are still typing keeps its undo */
+  clearTimeout(undoForgetT);undoForgetT=setTimeout(undoForget,500)});
+document.addEventListener('focusout',()=>{if(!undoTyped)return;undoTyped=false;clearTimeout(undoForgetT);undoForgetT=setTimeout(undoForget,60)});
 
 /* ---------- sideways rows: fade the edge that has more to scroll to ---------- */
 function hfade(el){const max=el.scrollWidth-el.clientWidth;if(max<=2){el.classList.remove('hfade');return}el.classList.add('hfade');el.style.setProperty('--fl',el.scrollLeft>2?'15%':'0%');el.style.setProperty('--fr',el.scrollLeft<max-2?'15%':'0%')}

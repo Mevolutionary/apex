@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>Apex</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -239,7 +239,7 @@ html #nav.lghost{z-index:9;pointer-events:none;background:transparent!important;
 
 /* workout */
 .ex h3{font-size:17px;font-weight:800}
-.sets{display:grid;grid-template-columns:32px 1fr 74px 64px 44px;gap:8px;align-items:center;margin-top:10px}
+.sets{display:grid;grid-template-columns:32px minmax(0,1fr) 74px 64px 44px;gap:8px;align-items:center;margin-top:10px}
 .sets .h{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3);text-align:center}
 .sets .n{font-family:var(--display);font-weight:800;text-align:center;color:var(--ink-2);min-height:44px;border-radius:10px;background:rgb(var(--hi) / calc(.05*var(--hik)))}
 .sets .n.tw{color:var(--gold)}.sets .n.td{color:var(--blue)}.sets .n.tf{color:var(--bad)}
@@ -251,7 +251,7 @@ html #nav.lghost{z-index:9;pointer-events:none;background:transparent!important;
 /* small screens (found in the screen-size check, 0.81) */
 html:has(#rest.on) main{padding-bottom:calc(var(--sab) + 204px)}   /* the rest pill never covers the last card */
 @media (max-width:389px){.sets .prev{font-size:12px;white-space:nowrap;letter-spacing:-.2px}.sets .h{font-size:10px;letter-spacing:.3px}}
-@media (max-width:350px){.sets{grid-template-columns:24px 1fr 58px 50px 44px;gap:6px}.sets.rir{grid-template-columns:24px 1fr 54px 44px 40px 44px;gap:6px 4px}.sets .prev{font-size:11px}
+@media (max-width:350px){.sets{grid-template-columns:24px minmax(0,1fr) 58px 50px 44px;gap:6px}.sets .prev{font-size:11px}.sets .h{letter-spacing:0;font-size:9.5px}.card.ex{margin-left:-6px;margin-right:-6px;padding-left:10px;padding-right:10px}
   .seg{overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.seg>*{flex:none}
   .grid3 .tile b{font-size:15px!important;white-space:nowrap}.grid3 .tile span{font-size:11.5px;white-space:nowrap}.grid3 .tile{padding-left:10px;padding-right:10px}}
 .sets input{height:44px;min-height:44px;padding:0 4px;text-align:center;border-radius:12px;font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums}
@@ -303,9 +303,10 @@ div.ltile .hx{transform:translate(-50%,-50%) scale(2.6,3.6)}
 #lock-pin{text-align:center;font-size:22px;letter-spacing:6px}
 #toast{position:fixed;z-index:70;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translate(-50%,calc(-100% - 80px));opacity:0;visibility:hidden;padding:10px 18px;border-radius:22px;font-size:14px;font-weight:600;transition:transform .18s var(--ease-out),opacity .18s var(--ease-out),visibility 0s .18s;max-width:90%}
 #toast.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .26s var(--ease-out),opacity .2s var(--ease-out),visibility 0s}
-.plates{display:flex;align-items:center;justify-content:center;gap:3px;height:120px;margin:6px 0}
+.plates{display:flex;align-items:center;justify-content:center;gap:3px;height:120px;margin:6px 0;overflow:hidden}
+#pl-out{min-height:176px;display:flex;flex-direction:column;justify-content:center;text-align:center}#pl-out p{margin:0}
 .plates .barr{width:46px;height:10px;background:#aeb6c6;border-radius:3px}
-.plates .p{width:16px;border-radius:5px;display:grid;place-items:center;font-size:9px;font-weight:800;color:#0b0d18;writing-mode:vertical-rl}
+.plates .p{flex:0 1 16px;min-width:0;border-radius:5px;display:grid;place-items:center;font-size:9px;font-weight:800;color:#0b0d18;writing-mode:vertical-rl}
 svg.chart{width:100%;height:auto;display:block}
 </style>
 </head>
@@ -357,7 +358,7 @@ const TIERS=[['Iron','#9aa3ad'],['Bronze','#d1915f'],['Silver','#d5dbe3'],['Gold
 /* estimated 1RM as a multiple of bodyweight needed to reach Bronze … Titan (male) */
 const STD={bench:[.5,.75,1,1.25,1.5,1.9],squat:[.75,1,1.35,1.75,2.1,2.6],dead:[1,1.25,1.6,2,2.5,3],ohp:[.35,.5,.65,.8,1,1.25],row:[.5,.7,.9,1.1,1.35,1.6],pullup:[1,1.1,1.25,1.45,1.7,2]};
 const FEM={bench:.6,squat:.75,dead:.75,ohp:.62,row:.65};
-const LB=2.20462, DAY=864e5, VERSION='0.89';
+const LB=2.20462, DAY=864e5, VERSION='0.90';
 
 let S={settings:{unit:'kg',sex:'male',rest:120},custom:[],routines:[],weights:[],workouts:[],active:null,food:{},foods:[]};
 let tab='home', expanded=null, pickFilter='All', pickQuery='', confirmCb=null, rest=null, DEMO=null;
@@ -486,7 +487,7 @@ function applyDoc(id,v){const dirty=new Set(unsynced()).has(id);
   if(dirty)cloudPut(id)}
 async function pullChanges(mark){const snap=await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db,'users',fbUser.uid,'data'),fb.F.where('u','>',fb.F.Timestamp.fromMillis(Math.max(0,mark.u-2000)))));
   let max=mark.u,n=0,wk=false;snap.forEach(d=>{const v=d.data()||{};n++;max=Math.max(max,uMs(v));if(d.id.startsWith('wk_'))wk=true;applyDoc(d.id,v)});
-  if(n){if(wk)recomputePRs(S.workouts);localSave();const typing=document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);if(!typing)render()}
+  if(n){if(wk)recomputePRs(S.workouts);localSave();drawSoon()}
   pullMarkSet({u:max,full:mark.full});return n}
 async function pull(){if(!fb||!fbUser||pulling)return;if(Object.keys(pend).length||Object.values(busy).some(Boolean))return;pulling=true;cloudState='connecting';
   const mark=pullMark();
@@ -754,6 +755,10 @@ function saveWeigh(val,d,hasPhoto){const old=S.weights.find(w=>w.d===d),e={d,kg:
 
 function render(){renderNav();const v=$('#view');v.classList.remove('enter','l','r');/* a screen whose add-on failed to download shows a note instead of leaving the whole app blank */
   const scr=window[{board:'boardScreen',progress:'progressScreen',ask:'askScreen'}[tab]||tab];v.innerHTML=withTicks(typeof scr==='function'?scr():'<section class="glass card muted">This part of Apex did not load. Check your connection, then close and reopen the app.</section>');tick();if(tab==='body')fillPhotos()}
+/* a redraw nobody tapped for (a sync from another device) waits until you stop typing, so the box under your thumb is never replaced */
+let drawWait=false;const typingNow=()=>/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')&&!document.activeElement.classList.contains('hx');
+function drawSoon(){if(typingNow())drawWait=true;else{drawWait=false;render()}}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(drawWait)drawSoon()},120));
 function go(t,swipe){const first=!$('#view').children.length,dk=dock().filter(id=>ITEMS[id].kind==='screen'),O=dk.includes(tab)&&dk.includes(t)?dk:SCREENS,ix=k=>O.indexOf(k),o=ix(tab),n=ix(t),v=$('#view'),dir=n>o?'r':n<o?'l':'';
   /* leave a copy of the old screen behind for a moment so it can fade and slide away while the new one arrives */
   try{if(v.cloneNode&&v.children&&v.children.length){document.querySelectorAll('.ghost').forEach(g=>g.remove());const g=v.cloneNode(true),top=v.scrollTop;g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));g.className='ghost '+dir+(swipe&&dir?' sw':'');g.setAttribute('aria-hidden','true');v.parentNode.appendChild(g);g.scrollTop=top;setTimeout(()=>g.remove(),swipe&&dir?330:180)}}catch(e){}
@@ -848,12 +853,15 @@ function pickGroups(list,searching){if(!list.length)return'<div class="muted sma
     return `<div class="pgrp${open?' open':''}"><button class="pgh row between" data-a="pick-group" data-v="${m}" aria-expanded="${open}"><span style="font-weight:800">${m}</span><span class="row" style="gap:8px"><span class="small muted num">${g.length}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <div class="pgb">${open?pickRows(g):''}</div></div>`}).join('')}
 const pickRows=list=>list.map(e=>`<button class="row between" style="width:100%;text-align:left" data-a="add-ex" data-v="${esc(e.id)}"><span style="font-weight:600">${esc(e.name)}</span>${e.id.startsWith('c_')?'<span class="small muted">Yours</span>':''}</button>`).join('');
-function platesSheet(v,bar){const lb=unit()==='lb',sizes=lb?[45,35,25,10,5,2.5]:[25,20,15,10,5,2.5,1.25],cols=['#ff6b6b','#6fa8ff','#ffd166','#5fe3a1','#f5f7fc','#c9a0ff','#aeb6c6'];bar=bar||(lb?45:20);v=v||(lb?135:60);
+const platesDef=()=>unit()==='lb'?{bar:45,v:135,sizes:[45,35,25,10,5,2.5],max:2200}:{bar:20,v:60,sizes:[25,20,15,10,5,2.5,1.25],max:1000};
+/* what goes under the two boxes; typing redraws only this, never the boxes (redrawing them put a default back mid-typing) */
+function platesOut(v,bar){const {sizes,max}=platesDef(),cols=['#ff6b6b','#6fa8ff','#ffd166','#5fe3a1','#f5f7fc','#c9a0ff','#aeb6c6'],msg=t=>`<p>${t}</p>`;
+  if(!(v>0))return msg('Enter a weight.');if(!(bar>=0))return msg('Enter what the bar weighs.');if(v<bar)return msg('Target is lighter than the bar.');if(v>max)return msg(`That is more than a bar holds. Try ${max} ${unit()} or less.`);
   let side=(v-bar)/2;const used=[];for(const s of sizes)while(side>=s-1e-9){used.push(s);side-=s}
-  const stack=used.map(s=>`<div class="p" style="height:${40+s/sizes[0]*70}px;background:${cols[sizes.indexOf(s)]}">${s}</div>`).join('');
-  openSheet(`<h2>Plate calculator</h2><div class="stack"><div class="row"><label class="f" style="flex:1">Target (${unit()})<input type="number" inputmode="decimal" step="any" id="pl-v" data-i="plates" value="${v}"></label><label class="f" style="flex:1">Bar (${unit()})<input type="number" inputmode="decimal" step="any" id="pl-b" data-i="plates" value="${bar}"></label></div>
-  <div id="pl-out">${v<bar?`<p>Target is lighter than the bar.</p>`:`<div class="plates">${used.slice().reverse().map(s=>`<div class="p" style="height:${40+s/sizes[0]*70}px;background:${cols[sizes.indexOf(s)]}">${s}</div>`).join('')}<div class="barr"></div>${stack}</div><p style="text-align:center">${used.length?'Each side: '+used.join(' + ')+' '+unit():'Just the bar.'}${side>.01?`<br>${Math.round(side*2*100)/100} ${unit()} cannot be made with standard plates.`:''}</p>`}</div>
-  </div>`)}
+  const plate=s=>`<div class="p" style="height:${40+s/sizes[0]*70}px;background:${cols[sizes.indexOf(s)]}">${s}</div>`,half=used.map(plate);
+  return `<div class="plates">${half.slice().reverse().join('')}<div class="barr"></div>${half.join('')}</div><p style="text-align:center">${used.length?'Each side: '+used.join(' + ')+' '+unit():'Just the bar.'}${side>.01?`<br>${Math.round(side*2*100)/100} ${unit()} cannot be made with standard plates.`:''}</p>`}
+function platesSheet(v,bar){const d=platesDef(),num=(id,label,val)=>`<label class="f" style="flex:1">${label} (${unit()})<input type="number" inputmode="decimal" step="any" id="${id}" data-i="plates" value="${val}"></label>`;v=v||d.v;bar=bar==null?d.bar:bar;
+  openSheet(`<h2>Plate calculator</h2><div class="stack"><div class="row">${num('pl-v','Target',v)}${num('pl-b','Bar',bar)}</div><div id="pl-out" aria-live="polite">${platesOut(v,bar)}</div></div>`)}
 
 /* ================= workout actions ================= */
 function startWorkout(exIds,name){const h=new Date().getHours();S.active={id:uidGen(),name:name||(h<12?'Morning':h<17?'Afternoon':'Evening')+' workout',start:Date.now(),exercises:[]};(exIds||[]).forEach(addExercise);save('active');go('train');if(watchOn())watchFire()}
@@ -1093,7 +1101,7 @@ document.addEventListener('input',ev=>{const t=ev.target,i=t.dataset.i;if(typeof
   if(i==='set'){const st=S.active.exercises[+t.dataset.x].sets[+t.dataset.s],n=parseFloat(t.value);if(t.dataset.f==='w')st.w=isNaN(n)?null:Math.round(toKg(n)*100)/100;else st.r=isNaN(n)?null:Math.round(n);save('active')}
   else if(i==='wname'){S.active.name=t.value;save('active')}
   else if(i==='pickq'){pickQuery=t.value;const q=pickQuery.trim().toLowerCase();$('#pick-list').innerHTML=withTicks(pickGroups(pickMatch(q),!!q));const nn=$('#new-name');if(nn)nn.value=q&&!pickMatch(q).length?pickQuery:''}
-  else if(i==='plates'){const v=parseFloat($('#pl-v').value)||0,b=parseFloat($('#pl-b').value)||0,id=t.id,pos=t.selectionStart;platesSheet(v,b);const el=$('#'+id);el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}});
+  else if(i==='plates')$('#pl-out').innerHTML=platesOut(parseFloat($('#pl-v').value),parseFloat($('#pl-b').value))});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.i==='exnote'){const m=S.settings.exNotes=S.settings.exNotes||{},val=t.value.trim();if(val)m[t.dataset.v]=val;else delete m[t.dataset.v];save('settings');return}if(typeof nutChange==='function'&&nutChange(t))return;if(typeof coachChange==='function'&&coachChange(t))return;
   if(t.id==='bw-photo'){const f=t.files&&t.files[0],val=parseFloat($('#bw-val').value),d=$('#bw-date').value||ymd(Date.now());if(!f)return;if(!(val>0)){toast('Enter your weight first, then add the photo.');return}
     toast('Saving photo…');phSave(d,f).then(()=>{saveWeigh(val,d,true);toast('Weigh-in and photo saved.')}).catch(()=>{saveWeigh(val,d,false);toast('Weigh-in saved, but the photo could not be read.')});return}
@@ -1117,6 +1125,14 @@ function vfix(){let g=0;try{if(/Android/i.test(navigator.userAgent)){if(vgapNow!
   const typing=/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
   if(!st||g<8)g=0;else if(g>130){if(typing&&vgapNow>=0)return;g=0}}catch(e){}
   if(g===vgapNow)return;vgapNow=g;document.documentElement.style.setProperty('--vgap',g+'px');window.vgap=g}
+/* B2: nothing in Apex scrolls sideways as a whole, but iOS can still push the page, the screen or a sheet across when it brings
+   a focused box into view above the keyboard, and it stayed there until a restart. Any sideways shift goes straight back to 0. */
+const hLock=e=>e===document.documentElement||e===document.body||e.id==='app'||e.id==='view'||e.id==='sheet'||e.classList.contains('sp-pane');
+function hsnap(){[document.documentElement,document.body,$('#app'),$('#view'),$('#sheet')].forEach(e=>{if(e&&e.scrollLeft)e.scrollLeft=0});
+  const vv=window.visualViewport;if(window.scrollX||vv&&vv.scale<1.01&&Math.abs(vv.offsetLeft)>.5)window.scrollTo(0,window.scrollY)}
+document.addEventListener('scroll',ev=>{const e=ev.target===document?document.documentElement:ev.target;if(e.nodeType===1&&hLock(e)&&(e.scrollLeft||window.scrollX))e.scrollLeft=0,hsnap()},{capture:true,passive:true});
+['focusin','focusout'].forEach(t=>document.addEventListener(t,()=>{hsnap();setTimeout(hsnap,80);setTimeout(hsnap,420)}));
+if(window.visualViewport)['resize','scroll'].forEach(t=>visualViewport.addEventListener(t,hsnap));
 vfix();['resize','orientationchange','pageshow','focus'].forEach(t=>addEventListener(t,()=>{vfix();setTimeout(vfix,350)}));
 document.addEventListener('visibilitychange',()=>{vfix();setTimeout(vfix,350)});document.addEventListener('focusout',()=>setTimeout(vfix,400));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(vfix,50));

@@ -65,7 +65,9 @@ const rirOn=()=>!!S.settings.rir;
 const RIR_LAB=q=>q==null?'–':q>=3?'3+':String(q);
 function rirCell(s,i,j){if(!rirOn())return'';return `<button class="rirb ${s.q!=null?'on':''}" data-a="rir" data-x="${i}" data-s="${j}" aria-label="Reps in reserve, set ${j+1}: ${s.q==null?'not set':RIR_LAB(s.q)}. Tap to change">${RIR_LAB(s.q)}</button>`}
 function rirSetting(sw){return sw('rir','Reps in reserve','Adds an RIR column: how many more reps you had left. The Coach uses it to judge effort')}
-(()=>{const st=document.createElement('style');st.textContent=`.sets.rir{grid-template-columns:32px 1fr 64px 48px 44px 44px;gap:8px 6px}
+(()=>{const st=document.createElement('style');st.textContent=`.sets.rir{grid-template-columns:32px minmax(0,1fr) 64px 48px 44px 44px;gap:8px 6px}
+@media (max-width:389px){.sets.rir{grid-template-columns:28px minmax(0,1fr) 60px 46px 42px 44px;gap:8px 6px}}
+@media (max-width:350px){.sets.rir{grid-template-columns:24px minmax(0,1fr) 52px 42px 40px 44px;gap:6px 4px}}
 .rirb{min-height:44px;border-radius:12px;background:rgb(var(--hi) / calc(.05*var(--hik)));font-family:var(--display);font-weight:800;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .rirb.on{color:var(--ink);background:rgb(var(--hi) / calc(.1*var(--hik)))}`;document.head.appendChild(st)})();
 {const wa0=workoutAction;workoutAction=function(a,v,b){
@@ -123,11 +125,10 @@ function dropRow(s,i,j){if(s.t!=='d')return'';const dr=s.dr||[],gap=rirOn()?'<sp
     <button class="dropx" data-a="drop-rm" data-x="${i}" data-s="${j}" data-v="${k}" aria-label="Remove drop ${k+1}">×</button>`).join('');
   return rows+`<div class="dropadd"><button class="chip" data-a="drop-add" data-x="${i}" data-s="${j}">${dr.length?'+ Another drop':'+ Add the weight you dropped to'}</button></div>`}
 (()=>{const st=document.createElement('style');st.textContent=`.sets .dn{color:var(--blue);font-weight:800;text-align:center;align-self:center}
-.sets .dropadd{grid-column:1/-1;display:flex;justify-content:flex-end;margin:-4px 0 2px}
+.sets .dropadd{grid-column:1/-1;display:flex;justify-content:flex-end;margin:-4px 0 2px;min-width:0}.sets .dropadd .chip{max-width:100%;white-space:normal;text-align:center}
 .sets .dropx{min-height:44px;border-radius:12px;color:var(--ink-3);font-size:22px}`;document.head.appendChild(st)})();
 document.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset||t.dataset.i!=='drop'||!S.active)return;const st=S.active.exercises[+t.dataset.x].sets[+t.dataset.s],d=(st.dr||[])[+t.dataset.k];if(!d)return;
   const n=parseFloat(t.value);if(t.dataset.f==='w')d.w=isNaN(n)?null:Math.round(toKg(n)*100)/100;else d.r=isNaN(n)?null:Math.round(n);save('active')});
-document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.i==='drop'&&t.value!==''){const sel=()=>{if(document.activeElement===t)try{t.select()}catch(x){}};sel();setTimeout(sel,0);setTimeout(sel,60)}});
 {const wa2=workoutAction;workoutAction=function(a,v,b){
   if((a==='drop-add'||a==='drop-rm')&&S.active){const st=S.active.exercises[+b.dataset.x].sets[+b.dataset.s];if(!st)return true;st.dr=st.dr||[];
     if(a==='drop-add'){/* suggest about 20% lighter, rounded to 2.5 kg or 5 lb */const last=st.dr.length?st.dr[st.dr.length-1].w:st.w,inc=unit()==='lb'?5/LB:2.5;st.dr.push({w:last?Math.max(0,Math.round(Math.round(last*.8/inc)*inc*100)/100):null,r:null})}else st.dr.splice(+v,1);

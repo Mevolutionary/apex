@@ -90,9 +90,10 @@ document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.classList&&t.cl
 /* ---------- the Settings group ---------- */
 SP_LABEL.pers='Personalisation';
 SP_ICON.pers='<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>';
-SP_KW.pers='personalisation personalization customise customize look control remove delete sets swipe minus button opening screen start launch week monday sunday last time numbers filled placeholder suggestion accent colour color theme light dark mode appearance reset default';
+SP_KW.pers='personalisation personalization customise customize look control remove delete sets swipe minus button opening screen start launch week monday sunday last time numbers filled placeholder suggestion undo typing shake accent colour color theme light dark mode appearance reset default';
 SP_GROUPS[1].splice(1,0,'pers');
 
+const SHAKE_TIP='Seeing "Undo Typing" when you move? Turn off Shake to Undo in iPhone Settings → Accessibility → Touch.';
 function persBody(){
   const seg=(k,opts,cur)=>{cur=cur!=null?cur:persGet(k);return `<div class="seg">${opts.map(o=>`<button data-a="pers" data-k="${k}" data-v="${o[0]}" class="${cur===o[0]?'on':''}" aria-pressed="${cur===o[0]}">${o[1]}</button>`).join('')}</div>`};
   const row=(label,control,note)=>`<div><div class="row between" style="flex-wrap:wrap;gap:8px"><span>${label}</span>${control}</div>${note?`<div class="small muted" style="margin-top:6px">${note}</div>`:''}</div>`;
@@ -104,6 +105,7 @@ function persBody(){
     row('Week starts on',seg('week',[['mon','Monday'],['sun','Sunday']],wk||wkNow),wk?'Used by the training calendar and every weekly total.':`Set by your region for now. Used by the training calendar and every weekly total.`),
     row('Removing sets',seg('sets',[['swipe','Swipe'],['button','Button'],['both','Both']]),(m==='swipe'?'Swipe a set to the left to remove it.':m==='button'?'A − button beside Add set removes the last unticked set. Swiping is off.':'Swipe a set to the left, or use the − button beside Add set.')+' Undo is in the message that follows.'),
     row('Last time\'s numbers',seg('last',[['faint','Faint'],['fill','Filled in']]),persGet('last')==='fill'?'Today\'s suggestion is typed into each box, a little dimmer, until you change it or tick the set. Unticked sets never count.':'Today\'s suggestion shows faintly in each empty box. Tick to use it, or type over it.'),
+    /Android/i.test(navigator.userAgent)?'':`<p class="small muted" style="margin:0">${SHAKE_TIP}</p>`,
     `<button class="btn block" data-a="pers-reset"${S.settings.pers?'':' aria-disabled="true"'}>Reset to default</button>`].join('')}
 {const g0=spGroupHTML;spGroupHTML=function(g){return g==='pers'?persBody():g0.apply(this,arguments)}}
 {const s0=spSummary;spSummary=function(g){if(g!=='pers')return s0.apply(this,arguments);
