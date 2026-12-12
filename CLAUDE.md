@@ -19,6 +19,7 @@ Friends use it live from GitHub Pages, so their data and their trust come first.
 - `config.js` — public Firebase web config (safe to publish; access is controlled by the Firestore rules in `README.md`).
 - `sw.js` — service worker: offline shell, cache name `apex-shell-vNN`. Only registered on https.
 - `data/afcd-r3.json` — Australian Food Composition Database (licence credit in `data/AFCD-LICENCE.md`; any new AFCD file needs the same credit).
+- `tools/cairn/apex_cairn.py` — Mac-only helper (not part of the web app) that reads Asher's own `active`, `weights` and this month's `wk_` docs from Firestore and writes Cairn's `~/Library/Application Support/Cairn/links/apex.json` every minute. Read-only; see `tools/cairn/README.md`.
 - `vendor/` barcode reader, `tools/bump.py` release helper, `design-rules/` Apex design rules, `.claude/skills/asher-app-design` shared house style.
 - `tests/` — Playwright tests on WebKit (own `package.json`; `node_modules` is git-ignored).
 - **S5:** when a screen is rewritten, move it into its own file (added to the load list in the right place). No big-bang split.

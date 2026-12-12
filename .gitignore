@@ -4,3 +4,4 @@ tests/test-results/
 tests/playwright-report/
 .DS_Store
 screenshots/
+__pycache__/

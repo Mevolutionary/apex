@@ -1,0 +1,29 @@
+# Apex → Cairn link
+
+A small Mac helper that puts today's Apex session on Cairn's Today card. It is not part of the web app and changes nothing for friends.
+
+- Once a minute it reads your own `active`, `weights` and this month's `wk_YYYY-MM` documents from Firestore, signed in as you (read-only), and writes `~/Library/Application Support/Cairn/links/apex.json`.
+- **Today's session** is a workout you started or finished today: in progress shows `done: false`, finished shows `done: true`. No workout today means `session: null`, so the row disappears. `prs` counts PRs from workouts finished today. Apex works PRs out when a workout ends, so an in-progress workout adds none until it's finished.
+- Weight: the latest weigh-in. Change: against the last weigh-in at least 7 days before it, left out if that one is more than 14 days older.
+- Your password is used once at sign-in and never stored. A Firebase refresh token is kept in your login Keychain (service `apex-cairn`).
+- If the sign-in stops working or Firestore refuses access, it writes `"state": {"running": false}`. If the Mac is offline or asleep, the file goes stale and Cairn hides the row.
+
+## Set up (run it yourself: it asks for your Apex password)
+
+```bash
+python3 tools/cairn/apex_cairn.py install
+```
+
+This copies the script to `~/Library/Application Support/ApexCairn/` and starts a launchd job (`local.apex.cairn`, log in `~/Library/Logs/apex-cairn.log`). Other commands: `status`, `signin` (after changing your password), `once`, `uninstall`.
+
+## Tests
+
+```bash
+python3 -m unittest discover tools/cairn
+```
+
+They use a fake Firestore and block all network access, so they never touch the live project.
+
+## Later (idea, not built)
+
+Show **today's planned workout** (Home's "Today's plan") before it's started. The plan is worked out inside Apex (`coachPlan()` in `coach.js`), so the clean way is for Apex to save a small "today's plan" field to the owner's account for this helper to read, rather than copying the planning logic here.
