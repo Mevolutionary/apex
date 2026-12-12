@@ -112,6 +112,12 @@ class Base(unittest.TestCase):
         p = mock.patch.object(urllib.request, "urlopen", no_network)
         p.start()
         self.addCleanup(p.stop)
+        k = mock.patch.dict(os.environ, {"APEX_CAIRN_KEY": "AIza" + "k" * 35})
+        k.start()
+        self.addCleanup(k.stop)
+        kc = mock.patch.object(ac.subprocess, "run", side_effect=AssertionError("tests must not touch the Keychain"))
+        kc.start()
+        self.addCleanup(kc.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.out = os.path.join(self.tmp.name, "Cairn", "links")
@@ -296,11 +302,27 @@ class SignIn(Base):
         with self.assertRaises(ac.AuthError):
             ac.sign_in(fb, "a@b.c", "wrong")
 
+    def test_blocked_key_reason_is_shown(self):
+        p = {"error": {"code": 403, "message": "Permission denied on the service.", "status": "PERMISSION_DENIED",
+                       "details": [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_HTTP_REFERRER_BLOCKED"}]}}
+        with self.assertRaises(ac.AuthError) as cm:
+            ac.sign_in(lambda *a, **k: (403, p), "a@b.c", "x")
+        self.assertIn("API_KEY_HTTP_REFERRER_BLOCKED", str(cm.exception))
+
     def test_token_format_checked_before_keychain(self):
         with mock.patch.object(ac.subprocess, "run") as run:
             with self.assertRaises(ac.AuthError):
                 ac.kc_set("bad token\nwith newline")
             run.assert_not_called()
+
+    def test_helper_key_is_used(self):
+        fb = FakeFirebase()
+        ac.sign_in(fb, "a@b.c", "right")
+        self.assertTrue(fb.calls[-1].endswith("key=AIza" + "k" * 35))
+
+    def test_saved_key_format_checked(self):
+        with mock.patch.object(ac.getpass, "getpass", return_value="not-a-key"):
+            self.assertEqual(ac.cmd_setkey(), 1)
 
     def test_plist(self):
         p = ac.plist_text("/x/apex_cairn.py")

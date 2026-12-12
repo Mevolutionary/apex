@@ -8,11 +8,18 @@ A small Mac helper that puts today's Apex session on Cairn's Today card. It is n
 - Your password is used once at sign-in and never stored. A Firebase refresh token is kept in your login Keychain (service `apex-cairn`).
 - If the sign-in stops working or Firestore refuses access, it writes `"state": {"running": false}`. If the Mac is offline or asleep, the file goes stale and Cairn hides the row.
 
-## Set up (run it yourself: it asks for your Apex password)
+## Set up (run it yourself: it asks for an API key and your Apex password)
 
+The website's Firebase key ("Browser key (auto created by Firebase)") only accepts requests from the Apex website, so the helper uses its own key: **Apex Cairn helper** in Google Cloud console › APIs & Services › Credentials (project `apex-gym-tracker`). It has no website restriction and may use only Identity Toolkit API and Token Service API. Leave the website's key as it is: friends' app uses it.
+
+```bash
+python3 tools/cairn/apex_cairn.py setkey
+```
 ```bash
 python3 tools/cairn/apex_cairn.py install
 ```
+
+`setkey` keeps the key in your Keychain (service `apex-cairn`, account `key`), not in any file.
 
 This copies the script to `~/Library/Application Support/ApexCairn/` and starts a launchd job (`local.apex.cairn`, log in `~/Library/Logs/apex-cairn.log`). Other commands: `status`, `signin` (after changing your password), `once`, `uninstall`.
 

@@ -15,6 +15,7 @@ Commands:
   python3 apex_cairn.py install     sign in if needed, copy this script to ~/Library/Application Support/ApexCairn and start it
   python3 apex_cairn.py uninstall   stop it, remove the job and the Keychain item, and tell Cairn it is off
   python3 apex_cairn.py signin      sign in again (for example after changing your Apex password)
+  python3 apex_cairn.py setkey      save a separate Google API key for this helper in the Keychain (asked for hidden)
   python3 apex_cairn.py status      show whether it is set up and how old Cairn's file is
   python3 apex_cairn.py once        read once and write the file (what the job does every minute)
   python3 apex_cairn.py run         the background loop (launchd runs this)
@@ -37,7 +38,8 @@ import urllib.parse
 import urllib.request
 
 # Same public values as config.js (safe to publish; access is controlled by the Firestore rules in README.md).
-API_KEY = "AIzaSyDE8YED-Kt5EbOO5KpPuw5dMHYnECekQ3g"
+WEB_KEY = "AIzaSyDE8YED-Kt5EbOO5KpPuw5dMHYnECekQ3g"
+KEY_RE = re.compile(r"^AIza[0-9A-Za-z_\-]{35}$")
 PROJECT = "apex-gym-tracker"
 APP_URL = "https://mevolutionary.github.io/apex/"
 
@@ -56,7 +58,8 @@ TOKEN_BASE = os.environ.get("APEX_CAIRN_TOKEN_BASE") or "https://securetoken.goo
 FS_BASE = os.environ.get("APEX_CAIRN_FS_BASE") or "https://firestore.googleapis.com/v1"
 
 KC_SERVICE = "apex-cairn"
-KC_ACCOUNT = "apex"
+KC_ACCOUNT = "apex"       # the sign-in (refresh token)
+KEY_ACCOUNT = "key"       # optional: this helper's own API key (if the website's key refuses it)
 LABEL = "local.apex.cairn"
 INSTALL_DIR = os.path.join(HOME, "Library", "Application Support", "ApexCairn")
 PLIST = os.path.join(HOME, "Library", "LaunchAgents", LABEL + ".plist")
@@ -113,7 +116,10 @@ def err_message(payload):
     try:
         e = payload.get("error")
         if isinstance(e, dict):
-            return str(e.get("message") or e.get("status") or "")
+            msg = str(e.get("message") or e.get("status") or "")
+            # Google adds the real cause (for example API_KEY_HTTP_REFERRER_BLOCKED) in details[].reason
+            reasons = [str(d.get("reason")) for d in (e.get("details") or []) if isinstance(d, dict) and d.get("reason")]
+            return msg + (" [" + ", ".join(reasons) + "]" if reasons else "")
         return str(e or "")
     except AttributeError:
         return ""
@@ -124,25 +130,39 @@ def err_message(payload):
 TOKEN_RE = re.compile(r"^[A-Za-z0-9_\-.]{20,4096}$")
 
 
-def kc_get():
-    r = subprocess.run(["security", "find-generic-password", "-s", KC_SERVICE, "-a", KC_ACCOUNT, "-w"],
+def kc_get(account=KC_ACCOUNT):
+    r = subprocess.run(["security", "find-generic-password", "-s", KC_SERVICE, "-a", account, "-w"],
                        capture_output=True, text=True)
     t = r.stdout.strip()
     return t if r.returncode == 0 and t else None
 
 
-def kc_set(token):
-    if not TOKEN_RE.match(token or ""):
-        raise AuthError("unexpected token format")
+def kc_set(token, account=KC_ACCOUNT, pattern=TOKEN_RE):
+    if not pattern.match(token or ""):
+        raise AuthError("unexpected format")
     # Sent on stdin (security -i) so the token never appears in the process list.
-    subprocess.run(["security", "-i"], input="add-generic-password -U -s %s -a %s -w %s\n" % (KC_SERVICE, KC_ACCOUNT, token),
+    subprocess.run(["security", "-i"], input="add-generic-password -U -s %s -a %s -w %s\n" % (KC_SERVICE, account, token),
                    capture_output=True, text=True)
-    if kc_get() != token:
+    if kc_get(account) != token:
         raise RuntimeError("Could not save the sign-in to the Keychain.")
 
 
-def kc_del():
-    subprocess.run(["security", "delete-generic-password", "-s", KC_SERVICE, "-a", KC_ACCOUNT], capture_output=True)
+def kc_del(account=KC_ACCOUNT):
+    subprocess.run(["security", "delete-generic-password", "-s", KC_SERVICE, "-a", account], capture_output=True)
+
+
+_key = None
+
+
+def api_key():
+    """This helper's own key from the Keychain if one was saved (setkey), else the website's public key."""
+    global _key
+    env = os.environ.get("APEX_CAIRN_KEY")
+    if env:
+        return env
+    if _key is None:
+        _key = kc_get(KEY_ACCOUNT) or WEB_KEY
+    return _key
 
 
 # ---------- Sign-in ----------
@@ -160,7 +180,7 @@ class Auth:
     def id_token(self, force=False):
         if self.token and not force and self.clock() < self.expires - 120:
             return self.token
-        st, p = self.http("POST", "%s/token?key=%s" % (TOKEN_BASE, API_KEY),
+        st, p = self.http("POST", "%s/token?key=%s" % (TOKEN_BASE, api_key()),
                           {"grant_type": "refresh_token", "refresh_token": self.refresh}, form=True)
         if st == 200 and p and p.get("id_token"):
             self.token = p["id_token"]
@@ -179,16 +199,20 @@ class Auth:
 
 def sign_in(http, email, password):
     """Returns (refresh_token, uid). The password is used once and never kept."""
-    st, p = http("POST", "%s/accounts:signInWithPassword?key=%s" % (AUTH_BASE, API_KEY),
+    st, p = http("POST", "%s/accounts:signInWithPassword?key=%s" % (AUTH_BASE, api_key()),
                  {"email": email, "password": password, "returnSecureToken": True})
     if st == 200 and p and p.get("refreshToken"):
         return p["refreshToken"], p.get("localId")
     msg = err_message(p)
     if "REFERER" in msg.upper() or "REFERRER" in msg.upper():
-        raise AuthError("The Firebase web key only allows the Apex website. In Google Cloud console > Credentials, "
-                        "allow this key for the Identity Toolkit and Firestore APIs without a website restriction, "
-                        "or make a second key for this helper.")
-    raise AuthError(msg or "sign-in failed (%s)" % st)
+        raise AuthError("The Firebase web key only allows the Apex website (%s). In Google Cloud console > Credentials, "
+                        "make a second API key for this helper (no website restriction; APIs: Identity Toolkit, "
+                        "Token Service, Cloud Firestore) and put it in APEX_CAIRN_KEY." % msg)
+    if "SERVICE_BLOCKED" in msg.upper():
+        raise AuthError("The Firebase web key is not allowed to use this API (%s). Check the key's API restrictions "
+                        "in Google Cloud console > Credentials." % msg)
+    # unknown cause: show Google's whole error reply (it never contains the password or a token)
+    raise AuthError("%s (HTTP %s). Google's reply: %s" % (msg or "sign-in failed", st, json.dumps(p)[:1500]))
 
 
 # ---------- Firestore ----------
@@ -496,6 +520,18 @@ def cmd_signin():
     return 0
 
 
+def cmd_setkey():
+    print("Paste the API key made for this helper (Google Cloud console > APIs & Services > Credentials).")
+    print("It is not shown as you paste, and it is kept in your Keychain, not in any file.")
+    k = getpass.getpass("Helper API key: ").strip()
+    if not KEY_RE.match(k):
+        print("That does not look like a Google API key (they start with AIza and are 39 characters).")
+        return 1
+    kc_set(k, KEY_ACCOUNT, KEY_RE)
+    print("Saved. Now run: python3 apex_cairn.py install")
+    return 0
+
+
 def plist_text(script):
     esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     return """<?xml version="1.0" encoding="UTF-8"?>
@@ -554,6 +590,7 @@ def cmd_uninstall():
     except OSError:
         pass
     kc_del()
+    kc_del(KEY_ACCOUNT)
     if os.path.isdir(OUT_DIR):
         write_off()
     print("Stopped and removed. Cairn's Apex row will show as off.")
@@ -562,6 +599,7 @@ def cmd_uninstall():
 
 def cmd_status():
     print("Signed in (Keychain): %s" % ("yes" if kc_get() else "no"))
+    print("API key: %s" % ("this helper's own (Keychain)" if kc_get(KEY_ACCOUNT) else "the website's"))
     r = launchctl("print", "gui/%d/%s" % (os.getuid(), LABEL))
     print("Background job: %s" % ("loaded" if r.returncode == 0 else "not loaded"))
     p = os.path.join(OUT_DIR, OUT_NAME)
@@ -583,7 +621,7 @@ def main(argv):
         return run()
     if cmd == "once":
         return run(max_rounds=1)
-    fn = {"install": cmd_install, "uninstall": cmd_uninstall, "signin": cmd_signin, "status": cmd_status}.get(cmd)
+    fn = {"install": cmd_install, "uninstall": cmd_uninstall, "signin": cmd_signin, "setkey": cmd_setkey, "status": cmd_status}.get(cmd)
     if not fn:
         print(__doc__)
         return 2
