@@ -4,6 +4,7 @@ Run: python3 -m unittest discover tools/cairn
 import datetime as dt
 import json
 import os
+import re
 import stat
 import tempfile
 import unittest
@@ -192,6 +193,53 @@ class State(Base):
                              "state": {"session": None}})
 
 
+class Plan(Base):
+    """NOW is Saturday 12 December 2026, so a Monday week starts on the 7th and a Sunday week on the 6th."""
+
+    def docs(self, *starts, settings=None):
+        d = {"settings": {"settings": settings if settings is not None else {"unit": "kg"}}}
+        for i, st in enumerate(starts):
+            t = dt.datetime.fromtimestamp(st / 1000, TZ)
+            d.setdefault("wk_%04d-%02d" % (t.year, t.month), {"list": []})["list"].append(workout("w%d" % i, "X", st))
+        return d
+
+    def test_default_split_counts_this_week_only(self):
+        d = self.docs(ms(2026, 12, 6, 20), ms(2026, 12, 7, 0), ms(2026, 12, 9, 18))
+        self.assertEqual(ac.build_state(d, NOW)["plan"], {"next": "Upper B", "week_done": 2, "week_goal": 4})
+
+    def test_sunday_week(self):
+        d = self.docs(ms(2026, 12, 6, 20), ms(2026, 12, 9, 18), settings={"pers": {"week": "sun"}})
+        self.assertEqual(ac.build_plan(d, NOW)["week_done"], 2)
+        sunday = dt.datetime(2026, 12, 13, 9, tzinfo=TZ)
+        self.assertEqual(ac.build_plan(d, sunday)["week_done"], 0)
+
+    def test_own_order(self):
+        c = {"days": 3, "order": {"3": [2, 0, 1]}}
+        self.assertEqual(ac.build_plan(self.docs(settings={"coach": c}), NOW), {"next": "Full body C", "week_done": 0, "week_goal": 3})
+        for bad in ([0, 0, 1], [0, 1], "x", None, [2, 0, None]):   # as in Apex: a broken order means the usual one
+            c["order"]["3"] = bad
+            self.assertEqual(ac.build_plan(self.docs(settings={"coach": c}), NOW)["next"], "Full body A")
+
+    def test_goes_round_again_after_the_goal(self):
+        d = self.docs(*[ms(2026, 12, 7 + i, 18) for i in range(3)], settings={"coach": {"days": 2}})
+        self.assertEqual(ac.build_plan(d, NOW), {"next": "Full body B", "week_done": 3, "week_goal": 2})
+
+    def test_week_across_two_months(self):
+        now = dt.datetime(2027, 1, 2, 9, tzinfo=TZ)   # a Saturday
+        self.assertEqual(ac.month_keys(now), ["wk_2026-12", "wk_2027-01"])
+        d = self.docs(ms(2026, 12, 29, 18), ms(2027, 1, 1, 18))
+        self.assertEqual(ac.build_plan(d, now)["week_done"], 2)
+
+    def test_nothing_without_settings(self):
+        self.assertNotIn("plan", ac.build_state({}, NOW))
+
+    def test_names_match_apex(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "coach.js"), encoding="utf-8") as f:
+            line = next(x for x in f if x.startswith("const SPLITS="))
+        found = {int(k): re.findall(r"'([^']+)'", v) for k, v in re.findall(r"(\d):\[([^\]]*)\]", line)}
+        self.assertEqual(found, ac.SPLITS)
+
+
 class Write(Base):
     def test_creates_folder_and_file_privately(self):
         ac.write_link(ac.link_doc({"session": None}, NOW), self.out)
@@ -240,9 +288,11 @@ class Loop(Base):
         fb.put("weights", {"list": [{"d": "2026-12-11", "kg": 72.4}]})
         fb.put("active", {"w": workout("x", "Push day", ms(2026, 12, 12, 7), n_ex=6)})
         fb.put("fd_2026-12", {"days": {}})
+        fb.put("settings", {"settings": {"coach": {"days": 5}}, "custom": [], "routines": []})
         self.run_with(fb, 1)
         out = self.read_out()
         self.assertEqual(out["state"]["session"], {"name": "Push day", "exercises": 6, "prs": 0, "done": False})
+        self.assertEqual(out["state"]["plan"], {"next": "Upper", "week_done": 0, "week_goal": 5})
         self.assertEqual(out["every"], 60)
         self.assertTrue(fb.calls[-1].endswith(":batchGet"))
         self.assertFalse(any("fd_" in c for c in fb.calls))

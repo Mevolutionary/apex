@@ -2,12 +2,14 @@
 """Apex -> Cairn link: tells Cairn (Asher's Mac dashboard) about today's Apex session.
 
 Runs on the Mac as a background job (launchd). About once a minute it reads your own Apex documents from Firestore
-(signed in as you), works out today's session and your weight, and writes
+(signed in as you), works out today's session, what's next this week and your weight, and writes
   ~/Library/Application Support/Cairn/links/apex.json
 the way Cairn expects (apex.json.tmp, then rename; mode 0600; folder 0700; nothing else in Cairn's folder).
 
-- Today's session means a workout you started or finished today (local time). Planned workouts are not shown.
-- Reads only these documents of yours: `active`, `weights` and this month's `wk_YYYY-MM`. It never writes to Firestore.
+- Today's session means a workout you started or finished today (local time).
+- The plan is what Home calls "Today's plan": the next session's name, and how many workouts you've done this week.
+- Reads only these documents of yours: `active`, `weights`, `settings` and the `wk_YYYY-MM` months of the last seven
+  days. It never writes to Firestore.
 - Your password is never stored. Sign-in keeps a Firebase refresh token in your login Keychain (service "apex-cairn").
 - Python 3.9 standard library only (works with /usr/bin/python3).
 
@@ -44,7 +46,7 @@ PROJECT = "apex-gym-tracker"
 APP_URL = "https://mevolutionary.github.io/apex/"
 
 EVERY = 60                 # seconds between rewrites; Cairn hides the row after 3 x EVERY without one
-FULL_EVERY = 3600          # re-read the three documents in full this often (catches deleted documents)
+FULL_EVERY = 3600          # re-read the documents in full this often (catches deleted documents)
 ACTIVE_MAX_AGE = 6 * 3600  # a workout still open from before today counts only if it started this recently
 
 HOME = os.path.expanduser("~")
@@ -262,8 +264,10 @@ def doc_from(d):
     return did, val, ts_ms(val.get("u"))
 
 
-def month_key(now):
-    return "wk_%04d-%02d" % (now.year, now.month)
+def month_keys(now):
+    """The months the last seven days fall in: today's workouts, and every workout of this week."""
+    days = (now.date(), now.date() - dt.timedelta(days=6))
+    return sorted({"wk_%04d-%02d" % (d.year, d.month) for d in days})
 
 
 class Store:
@@ -274,7 +278,7 @@ class Store:
         self.auth = auth
         self.docs = {}
         self.mark = 0
-        self.month = None
+        self.months = []
         self.last_full = 0
 
     def _root(self):
@@ -295,13 +299,13 @@ class Store:
             raise Transient("firestore %s" % st)
 
     def wanted(self, did):
-        return did in ("active", "weights") or did == self.month
+        return did in ("active", "weights", "settings") or did in self.months
 
     def full(self, now, clock):
         self.auth.id_token()
-        self.month = month_key(now)
+        self.months = month_keys(now)
         base = "%s/users/%s/data/" % (self._root(), self.auth.uid)
-        names = [base + x for x in ("active", "weights", self.month)]
+        names = [base + x for x in ["active", "weights", "settings"] + self.months]
         res = self._call("POST", "%s/%s:batchGet" % (FS_BASE, self._root()), {"documents": names}) or []
         docs, mark = {}, 0
         for r in res:
@@ -334,7 +338,7 @@ class Store:
         return n
 
     def refresh(self, now, clock=time.time):
-        if self.month != month_key(now) or clock() - self.last_full >= FULL_EVERY:
+        if self.months != month_keys(now) or clock() - self.last_full >= FULL_EVERY:
             self.full(now, clock)
         else:
             self.changes()
@@ -355,8 +359,47 @@ def _count(w):
     return len(w.get("exercises") or []) + len(w.get("cardio") or [])
 
 
+# KEEP IN STEP with SPLITS, coachOrder() and nextDay() in coach.js, and weekStart() in index.html.
+# Only the names and their order: which exercises a session holds is worked out in Apex alone.
+SPLITS = {2: ["Full body A", "Full body B"], 3: ["Full body A", "Full body B", "Full body C"],
+          4: ["Upper A", "Lower A", "Upper B", "Lower B"], 5: ["Upper", "Lower", "Push", "Pull", "Legs"],
+          6: ["Push A", "Pull A", "Legs A", "Push B", "Pull B", "Legs B"]}
+
+
+def _dict(x):
+    return x if isinstance(x, dict) else {}
+
+
+def build_plan(docs, now):
+    """{'next': name, 'week_done': n, 'week_goal': n}, or None until the settings have been read."""
+    if not _dict(docs.get("settings")).get("settings"):
+        return None
+    settings = _dict(docs["settings"]["settings"])
+    coach = _dict(settings.get("coach"))
+    goal = int(_num(coach.get("days")) or 4)
+    if goal not in SPLITS:
+        goal = 4
+    names = SPLITS[goal]
+    order = _dict(coach.get("order")).get(str(goal))
+    if not isinstance(order, list) or sorted(map(str, order)) != sorted(map(str, range(goal))):
+        order = range(goal)
+    names = [names[int(i)] for i in order]
+    # Not chosen in Apex: the phone's region decides there, which this Mac can't see. Monday, as in Australia.
+    first = 6 if _dict(settings.get("pers")).get("week") == "sun" else 0
+    today = now.date()
+    start = today - dt.timedelta(days=(today.weekday() - first) % 7)
+    n = 0
+    for did, v in docs.items():
+        if did.startswith("wk_"):
+            for w in (v or {}).get("list") or []:
+                st = _num(w.get("start"))
+                if st and dt.datetime.fromtimestamp(st / 1000, now.tzinfo).date() >= start:
+                    n += 1
+    return {"next": names[n % goal], "week_done": n, "week_goal": goal}
+
+
 def build_state(docs, now):
-    """docs: {'active': {...}, 'weights': {...}, 'wk_YYYY-MM': {...}}; now: an aware local datetime."""
+    """docs: {'active': {...}, 'weights': {...}, 'settings': {...}, 'wk_YYYY-MM': {...}}; now: an aware local datetime."""
     tz = now.tzinfo
     today = now.date()
 
@@ -391,6 +434,9 @@ def build_state(docs, now):
         session = {"name": (last.get("name") or "").strip() or "Workout", "exercises": _count(last), "prs": prs, "done": True}
 
     state = {"session": session}
+    plan = build_plan(docs, now)
+    if plan:
+        state["plan"] = plan
     ws = [w for w in ((docs.get("weights") or {}).get("list") or [])
           if isinstance(w.get("d"), str) and (_num(w.get("kg")) or 0) > 0]
     ws.sort(key=lambda w: w["d"])
